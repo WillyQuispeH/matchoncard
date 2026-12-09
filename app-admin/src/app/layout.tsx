@@ -1,12 +1,33 @@
 import type { Metadata, Viewport } from 'next';
-import { IBM_Plex_Mono, IBM_Plex_Sans, IBM_Plex_Sans_Condensed } from 'next/font/google';
+import localFont from 'next/font/local';
 import { AdminShell } from '@/components/functional/Shell/AdminShell';
 import '@/styles/globals.css';
 
-// Fuentes descargadas al compilar y servidas desde el mismo origen (la CSP no permite fuentes externas).
-const sans = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-plex-sans', display: 'swap' });
-const cond = IBM_Plex_Sans_Condensed({ subsets: ['latin'], weight: ['500', '600', '700'], variable: '--font-plex-cond', display: 'swap' });
-const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-plex-mono', display: 'swap' });
+// IBM Plex en archivos del repo (subconjunto latino de Google Fonts), servidos desde el mismo origen (la CSP no
+// permite fuentes externas). No se usa next/font/google: Google ahora entrega URLs `/l/font?kit=…&…` que Turbopack
+// no resuelve ("next/font/google queries have exactly one entry") y el build de producción falla. Igual que en app.
+const sans = localFont({
+  src: [{ path: '../fonts/ibm-plex-sans-latin-var.woff2', weight: '400 700', style: 'normal' }],
+  variable: '--font-plex-sans',
+  display: 'swap',
+});
+const cond = localFont({
+  src: [
+    { path: '../fonts/ibm-plex-sans-condensed-latin-500.woff2', weight: '500', style: 'normal' },
+    { path: '../fonts/ibm-plex-sans-condensed-latin-600.woff2', weight: '600', style: 'normal' },
+    { path: '../fonts/ibm-plex-sans-condensed-latin-700.woff2', weight: '700', style: 'normal' },
+  ],
+  variable: '--font-plex-cond',
+  display: 'swap',
+});
+const mono = localFont({
+  src: [
+    { path: '../fonts/ibm-plex-mono-latin-400.woff2', weight: '400', style: 'normal' },
+    { path: '../fonts/ibm-plex-mono-latin-500.woff2', weight: '500', style: 'normal' },
+  ],
+  variable: '--font-plex-mono',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'MatchOnCard Admin',
