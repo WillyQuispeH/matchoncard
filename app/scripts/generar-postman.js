@@ -1,6 +1,6 @@
 // Genera las colecciones de Postman de la API.
 //   yarn postman       → public/matchoncard.postman_collection.json (la que se descarga desde /integracion)
-//   yarn postman:dev   → ../postman/matchoncard-dev.postman_collection.json (solo local: API en localhost:4560,
+//   yarn postman:dev   → ../postman/matchoncard-dev.postman_collection.json (solo local: API en localhost:4760,
 //                        tus credenciales y utilidades de desarrollo). La carpeta postman/ no va a git.
 // Las credenciales de dev se leen de ../postman/dev.json (opcional):
 //   { "cliente_id": "pruebas", "secreto_jwt": "...", "secreto_webhook": "...", "url_confirmacion": "https://…ngrok-free.app", "url_retorno": "https://…", "rut": "…" }
@@ -92,7 +92,7 @@ const PDF_MIN = 'JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFI
 // ───────── colección ─────────
 
 const variables = [
-  { key: 'base_url', value: DEV ? 'http://localhost:4560' : 'https://api.matchoncard.cl' },
+  { key: 'base_url', value: DEV ? 'http://localhost:4760' : 'https://api.matchoncard.cl' },
   { key: 'cliente_id', value: dev.cliente_id || (DEV ? 'pruebas' : 'mi-empresa'), description: 'El id de tu cliente de la API' },
   { key: 'secreto_jwt', value: dev.secreto_jwt || PENDIENTE, description: 'El secreto_jwt que entrega yarn cliente:crear (o el panel de administración) al crear tu cliente' },
   { key: 'url_confirmacion', value: dev.url_confirmacion || 'https://tu-empresa.cl/webhooks/matchoncard', description: 'Webhook entre servidores: dónde recibes los eventos' },
@@ -186,7 +186,7 @@ if (DEV) carpetas.push({
       ],
       eventos: [{ listen: 'prerequest', script: { type: 'text/javascript', exec: firmarWebhook.split('\n') } }],
     }),
-    req('App local: entrada pública (proxy a la API)', 'GET', 'health', { base: 'http://localhost:4561', desc: 'La misma API a través de la app (Next.js), como la ve el teléfono.' }),
+    req('App local: entrada pública (proxy a la API)', 'GET', 'health', { base: 'http://localhost:4761', desc: 'La misma API a través de la app (Next.js), como la ve el teléfono.' }),
   ],
 });
 
@@ -194,10 +194,10 @@ const coleccion = {
   info: {
     name: DEV ? 'MatchOnCard API v1 · DEV (local)' : 'MatchOnCard API v1',
     description: (DEV
-      ? 'Colección de DESARROLLO: apunta a la API local (http://localhost:4560) y trae tus credenciales. No la compartas.\n\n'
+      ? 'Colección de DESARROLLO: apunta a la API local (http://localhost:4760) y trae tus credenciales. No la compartas.\n\n'
       : 'Colección de la API de MatchOnCard (validación de identidad y firma de documentos).\n\n' +
         '1. Abre la colección → Variables y completa `cliente_id` y `secreto_jwt` (columna Current value). Guarda con Ctrl+S.\n' +
-        '2. Para probar en local cambia `base_url` a `http://localhost:4560`.\n' +
+        '2. Para probar en local cambia `base_url` a `http://localhost:4760`.\n' +
         '3. Ejecuta **Crear validación**: `validacion_id` se guarda solo.\n\n') +
       'Cada solicitud a /v1 lleva las cabeceras `id: {{cliente_id}}` y `Authorization: Bearer {{jwt}}`. ' +
       'El script previo de la colección firma un JWT HS256 nuevo en `{{jwt}}` antes de cada envío.\n\n' +

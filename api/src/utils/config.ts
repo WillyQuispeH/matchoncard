@@ -12,9 +12,9 @@ function req(name: string): string {
 const num = (name: string, def: number) => (process.env[name] ? Number(process.env[name]) : def);
 
 export const config = {
-  puerto: num('PORT', 4560),
+  puerto: num('PORT', 4760),
   // URL pública con la que el firmante abre la captura, ej. https://api.matchoncard.cl (sin definir: la app local)
-  urlPublica: (process.env.PUBLIC_URL || 'http://127.0.0.1:4561').replace(/\/$/, ''),
+  urlPublica: (process.env.PUBLIC_URL || 'http://127.0.0.1:4761').replace(/\/$/, ''),
 
   // Clave maestra (KEK) 32 bytes en base64. Envuelve las claves de cada validación y los secretos de clientes.
   kek: { id: process.env.KEK_ID || 'k1', clave: req('KEK_BASE64') },

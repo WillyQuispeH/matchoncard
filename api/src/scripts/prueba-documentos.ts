@@ -6,13 +6,13 @@ import { readFileSync, writeFileSync } from 'fs';
 import { createServer } from 'http';
 import * as jwt from 'jsonwebtoken';
 
-const API = process.env.API_URL || 'http://127.0.0.1:4561';
+const API = process.env.API_URL || 'http://127.0.0.1:4761';
 const ID = process.env.CLIENTE_ID!, SEC = process.env.CLIENTE_SECRETO!, WSEC = process.env.WEBHOOK_SECRETO!;
 const ZIP = readFileSync(process.env.ZIP!), PDF = readFileSync(process.env.PDF!);
 const SALIDA = process.env.SALIDA || '/tmp';
 let fallas = 0;
-// api-webhook corre en otro contenedor: con Docker usa RECEPTOR_URL=http://host.docker.internal:4556/hook RECEPTOR_HOST=0.0.0.0
-const RECEPTOR = process.env.RECEPTOR_URL || 'http://127.0.0.1:4556/hook';
+// api-webhook corre en otro contenedor: con Docker usa RECEPTOR_URL=http://host.docker.internal:4756/hook RECEPTOR_HOST=0.0.0.0
+const RECEPTOR = process.env.RECEPTOR_URL || 'http://127.0.0.1:4756/hook';
 const ok = (cond: unknown, msg: string) => { console.log(`${cond ? '✓' : '✗'} ${msg}`); if (!cond) fallas++; };
 const cli = (metodo: string, ruta: string, cuerpo?: unknown) =>
   fetch(API + ruta, { method: metodo, headers: { id: ID, Authorization: `Bearer ${jwt.sign({}, SEC, { algorithm: 'HS256', issuer: ID, expiresIn: 120 })}`, 'Content-Type': 'application/json' }, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
@@ -56,7 +56,7 @@ const doc = (id: string) => cli('GET', `/v1/documentos/${id}`).then((r) => r.jso
 const verificar = (pdf: Buffer) => fetch(`${API}/verificar/api`, { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: new Uint8Array(pdf) }).then((r) => r.json() as any);
 
 async function main() {
-  await new Promise<void>((r) => receptor.listen(4556, process.env.RECEPTOR_HOST || '127.0.0.1', r));
+  await new Promise<void>((r) => receptor.listen(4756, process.env.RECEPTOR_HOST || '127.0.0.1', r));
   const b64 = PDF.toString('base64');
   const base = { nombre: 'Contrato de arriendo', pdf: b64, url_confirmacion: RECEPTOR };
   const A = { rut: '11.111.111-1', nombre: 'Ana Rojas', ubicaciones: [{ pagina: 1, x: 60, y: 650, ancho: 220, alto: 80 }, { pagina: 3, x: 60, y: 600, ancho: 220, alto: 80 }] };

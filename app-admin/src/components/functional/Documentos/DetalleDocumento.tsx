@@ -6,7 +6,7 @@ import { ErrorMessage } from '@/components/ui/ErrorMessage';
 import { DataList, Section } from '@/components/ui/Section';
 import { descargar } from '@/utils/descargar';
 import { fechaCorta } from '@/utils/formato';
-import { COLORES, ESTADOS } from '@/utils/textos';
+import { COLORES, ESTADOS, TONO_WEBHOOK } from '@/utils/textos';
 import { useDocumento } from '@/store/hooks/useDocumento.hook';
 import { usePanel } from '@/store/hooks/usePanel.hook';
 import type { IFirmante } from '@/store/interfaces/documento.interface';
@@ -83,6 +83,29 @@ export function DetalleDocumento({ id, alCerrar }: { id: string; alCerrar: () =>
           ...(doc.completado_en ? [['Completado', fechaCorta(doc.completado_en)] as [string, string]] : []),
           ...(doc.referencia ? [['Referencia', doc.referencia] as [string, string]] : []),
         ]} />
+      </Section>
+
+      <Section titulo="Webhooks">
+        <DataList items={[
+          ['Se avisa a', doc.url_confirmacion ? <span key="u" className="break-all font-mono text-[13px]">{doc.url_confirmacion}</span> : 'Sin webhook configurado'],
+          ['Retorno del firmante', doc.url_retorno ? <span key="r" className="break-all font-mono text-[13px]">{doc.url_retorno}</span> : '—'],
+        ]} />
+        {doc.webhooks && doc.webhooks.length > 0 ? (
+          <div className="grid gap-2 text-[13px]">
+            {doc.webhooks.map((w) => (
+              <div key={w.id} className="grid gap-1 rounded-xl bg-sunken p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono">#{w.id}</span>
+                  <b className="font-mono">{w.evento}</b>
+                  <Badge tono={TONO_WEBHOOK[w.estado]}>{w.estado}</Badge>
+                  <span className="ml-auto font-mono text-ink-3">{fechaCorta(w.entregado_en || w.proximo_en)} · {w.intentos} intento(s)</span>
+                </div>
+                <span className="break-all font-mono text-[12px] text-ink-3">{w.url}</span>
+                {w.ultimo_error && !w.entregado_en && <span className="text-warn">{w.ultimo_error}</span>}
+              </div>
+            ))}
+          </div>
+        ) : <p className="text-[13px] text-ink-3">Todavía no se ha enviado ningún aviso.</p>}
       </Section>
 
       <div className="flex flex-wrap gap-2.5">

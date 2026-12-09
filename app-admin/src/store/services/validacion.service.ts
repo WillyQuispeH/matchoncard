@@ -14,5 +14,6 @@ export const validacionService = {
   crear: (datos: INuevaValidacion) => api.post<IValidacionCreada>(P, datos),
   informe: (id: string) => api.post<Blob>(`${id_(id)}/informe`, undefined, { responseType: 'blob' }),
   evidencia: (id: string, motivo: string) => api.get<Blob>(`${id_(id)}/evidencia`, { params: { motivo }, responseType: 'blob' }),
+  aprobar: (id: string, motivo: string) => api.post<{ validacion_id: string; estado: string; documento_id: string | null }>(`${id_(id)}/aprobar`, { motivo }),
   borrar: (id: string, motivo: string) => api.delete<{ validacion_id: string; estado: string }>(id_(id), { data: { motivo } }),
 };

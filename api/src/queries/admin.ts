@@ -37,6 +37,15 @@ export const listarWebhooks = (where: string, tam: number, offset: number) =>
   `select w.id, w.validacion_id, w.documento_id, w.cliente_id, w.url, w.cuerpo->>'evento' as evento, w.intentos, w.proximo_en,
           w.entregado_en, w.ultimo_error, w.descartado_en, w.descartado_por, ${ESTADO_WEBHOOK} as estado
      from webhooks w where ${where} order by w.id desc limit ${tam} offset ${offset}`;
+// webhooks de un documento: los del documento y los de las validaciones de sus firmantes ($2 = documento, $3 = cliente)
+export const WEBHOOKS_DE_DOCUMENTO =
+  `select w.id, w.validacion_id, w.documento_id, w.cliente_id, w.url, w.cuerpo->>'evento' as evento, w.intentos, w.proximo_en,
+          w.entregado_en, w.ultimo_error, w.descartado_en, w.descartado_por, ${ESTADO_WEBHOOK} as estado
+     from webhooks w
+    where w.cliente_id = $3 and (w.documento_id = $2
+       or w.validacion_id in (select v.id from validaciones v join firmantes f on f.id = v.firmante_id where f.documento_id = $2))
+    order by w.id desc limit 100`;
+export const URLS_DE_DOCUMENTO = 'select url_confirmacion, url_retorno from documentos where id = $1 and cliente_id = $2';
 export const contarWebhooks = (where: string) => `select count(*)::int as n from webhooks w where ${where}`;
 export const RESUMEN_WEBHOOKS =
   `select ${ESTADO_WEBHOOK} as estado, count(*)::int as n from webhooks w group by 1`;

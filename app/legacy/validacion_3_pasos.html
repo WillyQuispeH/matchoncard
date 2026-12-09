@@ -141,7 +141,7 @@
   .busy::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .shots .small2 { text-align: center; margin-top: 4px; }
-  .sigpad { width: 100%; height: min(46vh, 340px, calc((100vw - 32px) / 1.9));   /* alargado como la firma de la cédula */ border-radius: 14px; background: #191A1C; border: 1px solid var(--line); touch-action: none; display: block; }
+  .sigpad { width: 100%; height: min(60vh, 460px, calc((100vw - 32px) / 1.45));   /* alargado como la firma de la cédula */ border-radius: 14px; background: #191A1C; border: 1px solid var(--line); touch-action: none; display: block; }
   .sigtries { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .sigtry { display: grid; gap: 2px; justify-items: center; font-size: 12px; color: var(--ink-2); }
   .sigtry img { width: 100%; border-radius: 8px; background: #191A1C; border: 1px solid var(--line); }
@@ -242,8 +242,8 @@
   .yo .ph[data-state="done"], .yo .ph[data-state="skip"] { cursor: pointer; }
   /* solo cuadrados y rectángulos: pulgar cuadrado, rostro vertical, firma alargada */
   .yo .ph .th { position: relative; width: 48px; height: 48px; }
-  .yo .ph[data-k="face"] .th { width: 40px; height: 52px; }
-  .yo .ph[data-k="sig"] .th { width: 76px; height: 42px; background-size: contain; background-color: var(--deep); }
+  .yo .ph[data-k="face"] .th { width: 38px; height: 48px; }   /* misma altura que las demás: la fila se ve ordenada */
+  .yo .ph[data-k="sig"] .th { width: 84px; height: 48px; background-size: contain; background-color: var(--deep); }
   .yo .ph[data-state="skip"] { color: var(--warn); } .yo .ph[data-state="skip"] .th { border: 2px solid var(--warn); }
   .yo .ph .n { position: absolute; right: -6px; top: -6px; font: 600 10px var(--mono); background: var(--accent); color: var(--accent-ink); border-radius: 99px; padding: 1px 5px; }
   .yo .ph[data-state="done"] .th::after, .yo .ph[data-state="skip"] .th::after { content: "↻"; position: absolute; right: -6px; bottom: -6px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
@@ -302,7 +302,7 @@
   .sigref .sigrefimg { height: 44px; max-width: 42%; object-fit: contain; background: #F4F4F4; border-radius: 6px; }
   .sigref .linkbtn { margin-left: auto; }
   .sigpadwrap { display: grid; gap: 6px; }
-  .sigfoot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 12px; color: var(--ink-3); }
+  .sigfoot { display: grid; justify-items: center; gap: 2px; text-align: center; font-size: 12px; color: var(--ink-3); }
   .sigfoot b { color: var(--ink); font-size: 13px; white-space: nowrap; }
   @media (max-height: 700px) { .yo .ph > span { display: none; } .yo { gap: 12px; } }   /* solo los nombres: el contador también es un span */
 </style>
@@ -362,7 +362,7 @@
     <details>
       <summary>Qué datos se usan y cómo</summary>
       <ul class="muted small3">
-        <li><b>Datos que se capturan:</b> fotos del frente y reverso de la cédula de identidad (nombre, RUN, foto, firma y huella impresa), imágenes de la yema del pulgar derecho, selfies con prueba de vida y 3 firmas dibujadas en la pantalla con sus trazos y tiempos.</li>
+        <li><b>Datos que se capturan:</b> fotos del frente y reverso de la cédula de identidad (nombre, RUN, foto, firma y huella impresa), imágenes de la yema del pulgar derecho, selfies con prueba de vida y 2 firmas dibujadas en la pantalla con sus trazos y tiempos.</li>
         <li><b>Finalidad:</b> comparar la huella del pulgar, el rostro y la firma con los de la cédula y generar un informe de validación para el proceso de firma. No se usan para otro fin.</li>
         <li><b>Dónde se procesan:</b> en este teléfono. Las imágenes no se envían a ningún servidor durante la validación.</li>
         <li><b>Conservación:</b> el informe queda en tu teléfono; solo se comparte si tú lo descargas y lo envías.</li>
@@ -454,7 +454,7 @@
     <div class="sigref" id="sigRefBox"></div>
     <div class="sigpadwrap" id="sigPadWrap">
       <canvas class="sigpad" id="sigPad" aria-label="Área para firmar"></canvas>
-      <div class="sigfoot"><b id="sigCount">Firma 1 de 3</b><span id="sigRotate">De lado a lado, sin tocar los bordes. Gira el teléfono si quieres más espacio.</span></div>
+      <div class="sigfoot"><b id="sigCount">Firma 1 de 2</b><span id="sigRotate">De lado a lado, sin tocar los bordes. Gira el teléfono si quieres más espacio.</span></div>
     </div>
     <div class="sheet" id="sigPick" hidden></div>
   </div>
@@ -2883,14 +2883,15 @@
     if (S.prueba && S.prueba.arrancado && ph !== LAB_FASE[S.prueba.punto]) { labDone(); return; }   // laboratorio: terminó el punto
     $('#useBack').hidden = true; $('#useFront').hidden = true; S.cp.offeredFallback = false;   // el enlace de la huella del reverso se ofrece de nuevo tras el tiempo de espera de la fase
     const C = S.cp; C.phase = ph; C.stable = 0; C.box = null; C.boxV = null; C.t0 = performance.now(); C.flipSeen = false;
-    C.okRun = 0; C.peak = 0; C.lastSharp = 0; C.retries = 0; C.sigRun = 0; C.liveHist = []; C.faceRes = null; C.faceAt = 0; C.pauseUntil = performance.now() + (ph === 'front' ? 2500 : 1400);   // pausa: tiempo para acomodarse
+    C.okRun = 0; C.peak = 0; C.lastSharp = 0; C.retries = 0; C.sigRun = 0; C.liveHist = []; C.faceRes = null; C.faceAt = 0; C.photoAt = 0; C.focusKick = false; C.blurSince = 0; C.pauseUntil = performance.now() + (ph === 'front' ? FRONT.pauseMs : ph === 'sig' ? 500 : 1400);   // pausa: tiempo para acomodarse (corta en el acercamiento de la firma)
     setPhaseUI(ph, 'now');
     if (ph === 'front') { $('#camTitle').textContent = 'Cédula · frente'; $('#camSub').textContent = 'Paso 1 de 2 · Cédula · fase 1 de 4'; say('Pon la cédula sobre una mesa con buena luz y encuadra el lado con tu foto. Sin apuro: la foto se toma sola'); }
-    if (ph === 'back') { $('#camTitle').textContent = 'Cédula · reverso'; $('#camSub').textContent = 'Paso 1 de 2 · Cédula · fase 3 de 4'; say('✓ Firma lista. Ahora da vuelta la cédula', 'ok'); }
-    if (ph === 'sig') { $('#camTitle').textContent = 'Firma de la cédula'; $('#camSub').textContent = 'Paso 1 de 2 · Cédula · fase 2 de 4'; say('✓ Frente listo. Ahora acerca el teléfono a tu firma', 'ok'); C.offeredSigFallback = false; lightButton(true); }
+    if (ph === 'back') { $('#camTitle').textContent = 'Cédula · reverso'; $('#camSub').textContent = 'Paso 1 de 2 · Cédula · fase 3 de 4'; sayPaso('✓ Firma lista. Ahora da vuelta la cédula', 'Listo, la firma de la cédula. Ahora, el reverso: da vuelta la cédula.'); }
+    if (ph === 'sig') { $('#camTitle').textContent = 'Firma de la cédula'; $('#camSub').textContent = 'Paso 1 de 2 · Cédula · fase 2 de 4'; sayPaso('✓ Frente listo. Ahora acerca el teléfono a tu firma', 'Listo, el frente de la cédula. Ahora, la firma de la cédula: acerca el teléfono a tu firma.'); C.offeredSigFallback = false; lightButton(true); }
     if (ph === 'close') {
       $('#camTitle').textContent = 'Huella de la cédula'; $('#camSub').textContent = 'Paso 1 de 2 · Cédula · fase 4 de 4';
-      say('Acerca el teléfono a la huella de la cédula' + (S.doc.back && S.doc.back.box ? sideText(S.doc.back.box) : '') + ' hasta que llene el marco', 'ok');
+      sayPaso('Acerca el teléfono a la huella de la cédula' + (S.doc.back && S.doc.back.box ? sideText(S.doc.back.box) : '') + ' hasta que llene el marco',
+        'Listo, el reverso. Ahora, la huella de la cédula: acerca el teléfono a la huella hasta que llene el marco.');
       lightButton(true); setLight(true); if (PROFILE.pauseBg) bgPause(true);
       const z = $('#zoom'); if ((IS_IOS || PROFILE.zoom2) && !z.hidden && +z.value < 1.6 && +z.max >= 2) { z.value = 2; S.track.applyConstraints({ advanced: [{ zoom: 2 }] }).then(keepFocus).catch(() => {}); }
     }
@@ -2917,6 +2918,7 @@
     C.busy = true; C.last = now;
     try {
       if (now < (C.pauseUntil || 0)) return;
+      if (!C.focusKick && (C.phase === 'front' || C.phase === 'back')) { C.focusKick = true; C.lastRefocus = now; focusAt(0.5, 0.5); }   // despierta el autoenfoque al empezar
       if (C.phase === 'front') await tickFront(G);
       else if (C.phase === 'sig') await tickSigClose(G, now);
       else if (C.phase === 'back') await tickBack(G);
@@ -2936,13 +2938,19 @@
   // la mejor vista en esta fase, ya no sigue subiendo (el enfoque terminó) y la cédula está quieta.
   // Luego se verifica la foto tomada: si salió más borrosa que el pico, se descarta y se repite.
   const FOCUS = { near: 0.88, minRun: 4, shotMin: 0.8, backSettleMs: 1500, moveMs: 800, backVsFront: 0.55, backMinMs: 2500 };
-  function focusReady(C, a, ok, now) {
+  // frente: más permisivo para que no se demore (2 chequeos seguidos y 60 % de la mejor nitidez; la ráfaga se valida igual)
+  const FRONT = { near: 0.6, minRun: 2, shotMin: 0.6, photoHoldMs: 2500, pauseMs: 1500 };
+  // reverso: 2 chequeos seguidos, 60 % de enfoque y 0,8 s tras el giro (sin tiempo mínimo por fase)
+  const BACK = { ...FOCUS, minRun: 2, near: 0.6, shotMin: 0.6, backSettleMs: 800 };
+  function focusReady(C, a, ok, now, F = FOCUS) {
     if (a.motion > 0.05) C.lastMove = now;
-    if (!ok) { C.okRun = 0; C.lastSharp = a.sharpness; return false; }
+    if (!ok) { C.okRun = 0; C.lastSharp = a.sharpness; C.why = 'condiciones'; return false; }
     C.okRun = (C.okRun || 0) + 1;
     C.peak = Math.max((C.peak || 0) * 0.99, a.sharpness);
     const rising = C.lastSharp && a.sharpness > C.lastSharp * 1.04; C.lastSharp = a.sharpness;
-    return C.okRun >= FOCUS.minRun && !rising && a.sharpness >= C.peak * FOCUS.near && now - (C.lastMove || 0) >= FOCUS.moveMs;
+    // motivo de la espera, para el chip «lista» (así un chip verde nunca engaña)
+    C.why = C.okRun < F.minRun ? 'contando' : rising ? 'enfocando' : a.sharpness < C.peak * F.near ? 'enfoque' : now - (C.lastMove || 0) < FOCUS.moveMs ? 'quietud' : '';
+    return !C.why;
   }
   // la nitidez de la foto se mide igual que en vivo: reducida a 480 px con el mismo dibujo del navegador
   const shotC = document.createElement('canvas'), shotG = shotC.getContext('2d', { willReadFrequently: true });
@@ -2957,9 +2965,9 @@
     shotG.drawImage(c, 0, 0, shotC.width, shotC.height);
     return E.assessDocument(E.fromRGBA(shotG.getImageData(0, 0, shotC.width, shotC.height).data, shotC.width, shotC.height, 'lum')).sharpness;
   }
-  function focusChips(C, a, label) {
+  function focusChips(C, a, label, F = FOCUS, ready = false) {
     const rel = C.peak ? Math.min(1, a.sharpness / C.peak) : 0;
-    chips([['enfoque ' + Math.round(rel * 100) + '%', rel >= FOCUS.near], [label + ' ' + Math.min(C.okRun || 0, FOCUS.minRun) + '/' + FOCUS.minRun, (C.okRun || 0) >= FOCUS.minRun]]);
+    chips([['enfoque ' + Math.round(rel * 100) + '%', rel >= F.near], [label + ' ' + Math.min(C.okRun || 0, F.minRun) + '/' + F.minRun, (C.okRun || 0) >= F.minRun]]);
   }
   async function tickFront(G) {
     const C = S.cp, now = performance.now(), vr = toVideo(G, cardGuide(G)), { gray } = grab(vr, 480, 'lum');
@@ -2968,18 +2976,20 @@
     // ¿hay de verdad una cédula en el marco? El frente tiene la foto del titular: se exige ver un rostro
     // del tamaño de esa foto en la mitad izquierda del marco (así no dispara con la mesa o la mano)
     const P = cardPresence(C, vr, now, 'front', gray);
-    const ready = focusReady(C, a, ok && P.ok, now) || C.stable >= 99;   // 99 = botón «Capturar ahora»
+    const ready = focusReady(C, a, ok && P.ok, now, FRONT) || C.stable >= 99;   // 99 = botón «Capturar ahora»
     const rel = C.peak ? Math.min(1, a.sharpness / C.peak) : 0;
-    chips([['cédula', (C.edges || 0) >= 2], ['foto', !!C.photoSeen], ['enfoque ' + Math.round(rel * 100) + '%', ok && rel >= FOCUS.near], ['quieta ' + Math.min(C.okRun || 0, FOCUS.minRun) + '/' + FOCUS.minRun, (C.okRun || 0) >= FOCUS.minRun]]);
-    autoRefocus(C, (C.edges || 0) >= 2 && (!ok || rel < 0.7), now);
+    chips([['cédula', (C.edges || 0) >= 2], ['foto', !!C.photoSeen], ['enfoque ' + Math.round(rel * 100) + '%', ok && rel >= FRONT.near], ['quieta ' + Math.min(C.okRun || 0, FRONT.minRun) + '/' + FRONT.minRun, (C.okRun || 0) >= FRONT.minRun]]);
+    // sin bordes también cuenta como borroso: si la cámara parte enfocada a otra distancia, la cédula se ve
+    // difusa, no se detectan sus bordes y antes nunca se pedía reenfocar (había que apuntar a otro lado y volver)
+    autoRefocus(C, (C.edges || 0) < 2 || !ok || rel < 0.7, now);
     // mensajes en orden: primero que haya cédula, luego el lado correcto, luego enfoque y quietud (tono tranquilo)
     if (!P.ok && C.stable < 99) { say(P.msg, ''); return; }
     if (!ok && C.stable < 99) { say(/Encuadra|enfoca/.test(text) ? 'Enfocando… mantén el teléfono quieto a unos 15–20 cm de la cédula' : text, cls === 'warn' ? 'warn' : ''); return; }
-    say(ready ? '¡Muy bien! Tomando la foto…' : (C.okRun || 0) < FOCUS.minRun ? 'Cédula encontrada ✓ no te muevas…' : 'Enfocando… mantén la distancia', 'ok');
-    progress(Math.min(1, (C.okRun || 0) / FOCUS.minRun) / 3);
+    say(ready ? '¡Muy bien! Tomando la foto…' : (C.okRun || 0) < FRONT.minRun ? 'Cédula encontrada ✓ no te muevas…' : 'Enfocando… mantén la distancia', 'ok');
+    progress(Math.min(1, (C.okRun || 0) / FRONT.minRun) / 3);
     if (ready) {
       const { shot, ss } = await burst(2000, vr, 3);
-      if (C.stable < 99 && ss < C.peak * FOCUS.shotMin && (C.retries = (C.retries || 0) + 1) < 4) { C.okRun = 0; say('La foto salió movida, repitiendo…', 'warn'); return; }
+      if (C.stable < 99 && ss < C.peak * FRONT.shotMin && (C.retries = (C.retries || 0) + 1) < 4) { C.okRun = 0; say('La foto salió movida, repitiendo…', 'warn'); return; }
       flash(); C.retries = 0;
       S.doc.front = { jpeg: shot.jpeg, w: shot.canvas.width, h: shot.canvas.height, thumb: a.thumb, at: new Date().toISOString(), sharp: C.peak, shotSharp: +ss.toFixed(4) };
       C.peak = 0; C.okRun = 0; C.lastSharp = 0; C.lastMove = now;
@@ -3016,19 +3026,21 @@
     if (!force) {
       if (!C.flipSeen) { C.stable = 0; chips([['reverso', false]]); say('Da vuelta la cédula para ver el reverso'); return; }
       const [text, cls, ok] = docGate(a, 0.035);
-      const settled = now - C.flipAt >= FOCUS.backSettleMs;
+      const settled = now - C.flipAt >= BACK.backSettleMs;
       // el reverso no debe quedar mucho más borroso que el frente (salvo que se espere bastante)
       const vsFront = !S.doc.front.sharp || a.sharpness >= S.doc.front.sharp * FOCUS.backVsFront || now - C.flipAt > 9000;
       // y debe verse distinto del frente (evita repetir el frente si la cédula no se giró)
       const notFront = same < 0.9 || now - C.flipAt > 9000;
       // el reverso no tiene foto: si se ve un rostro, sigue siendo el frente
-      const P = cardPresence(C, vr, now, 'back', grab(vr, 480, 'lum').gray), minTime = now - C.t0 >= FOCUS.backMinMs;
-      autoRefocus(C, !ok, now);
+      const P = cardPresence(C, vr, now, 'back', grab(vr, 480, 'lum').gray), minTime = true;   // sin tiempo mínimo por fase
+      autoRefocus(C, !ok || (C.edges || 0) < 2, now);
       if (!P.ok) { C.okRun = 0; chips([['reverso', false]]); say(P.msg, ''); return; }
-      ready = focusReady(C, a, ok, now) && settled && vsFront && notFront && minTime; C.dbg = { same: +same.toFixed(2), sharp: a.sharpness, peak: C.peak, motion: a.motion };
-      focusChips(C, a, 'quieta');
+      const fr = focusReady(C, a, ok, now, BACK);
+      ready = fr && settled && vsFront && notFront && minTime;
+      if (fr) C.why = !settled ? 'giro' : !notFront ? 'reverso' : !vsFront ? 'nitidez' : ''; C.dbg = { same: +same.toFixed(2), sharp: a.sharpness, peak: C.peak, motion: a.motion };
+      focusChips(C, a, 'quieta', BACK, ready);
       if (!ok) { C.stable = 0; say(text, cls); return; }
-      if (!ready) { C.stable = C.okRun || 0; say(!notFront ? 'Da vuelta la cédula para ver el reverso' : !settled || (C.okRun || 0) < FOCUS.minRun ? 'Mantén quieto el reverso…' : 'Enfocando… mantén la distancia', 'ok'); progress(1 / 3 + Math.min(1, (C.okRun || 0) / FOCUS.minRun) / 3 * 0.9);
+      if (!ready) { C.stable = C.okRun || 0; say(!notFront ? 'Da vuelta la cédula para ver el reverso' : !settled || (C.okRun || 0) < BACK.minRun ? 'Mantén quieto el reverso…' : 'Enfocando… mantén la distancia', 'ok'); progress(1 / 3 + Math.min(1, (C.okRun || 0) / BACK.minRun) / 3 * 0.9);
         if ((C.okRun || 0) % 2 === 1) liveLocate(G, gd, vr, C); return; }
     }
     C.stable = 99;
@@ -3036,7 +3048,7 @@
     say('Capturando el reverso…', 'ok'); progress(2 / 3);
     if (ready) {
       const { shot, ss } = await burst(2000, vr, force ? 1 : 3);
-      if (!force && ss < C.peak * FOCUS.shotMin && (C.retries = (C.retries || 0) + 1) < 4) { C.okRun = 0; say('La foto salió movida, repitiendo…', 'warn'); return; }
+      if (!force && ss < C.peak * BACK.shotMin && (C.retries = (C.retries || 0) + 1) < 4) { C.okRun = 0; say('La foto salió movida, repitiendo…', 'warn'); return; }
       flash(); C.retries = 0;
       S.doc.back = { jpeg: shot.jpeg, w: shot.canvas.width, h: shot.canvas.height, box: null, at: new Date().toISOString(), gray: shot.gray };
       setPhaseUI('back', 'done', shot.jpeg);
@@ -3164,6 +3176,7 @@
       <dt>Rostro</dt><dd class="xrow" id="xFace" style="font-family:var(--sans)"></dd><dt>Firma</dt><dd class="xrow" id="xSig" style="font-family:var(--sans)"></dd></dl>
       <div class="row"><button class="btn" id="redoCard">Repetir cédula</button><button class="btn primary" id="goFinger">Escanear pulgar (<span id="cd">6</span>)</button></div>`;
     renderTpl(t, $('#cardThumb')); updateCardExtras();
+    anunciar('Listo, terminaste la cédula. Ahora, el paso dos: tu pulgar. Empieza en unos segundos.');
     let n = 6; S.cdTimer = setInterval(() => { if (S.face.status === 'buscando') return; n--; const cd = $('#cd'); if (cd) cd.textContent = n; if (n <= 0) { clearInterval(S.cdTimer); $('#phases').hidden = true; startFinger().catch(camError); } }, 1000);
     $('#redoCard').onclick = () => { clearInterval(S.cdTimer); startCard().catch(camError); };
     $('#goFinger').onclick = () => { clearInterval(S.cdTimer); $('#phases').hidden = true; startFinger().catch(camError); };
@@ -3563,7 +3576,7 @@
       const r = await call('frameFinish', {});
       S.best = { joint: r.joint, tpl: r.tpl, match: r.match, mosaic: r.mosaic, coverage: r.coverage }; S.attempts = [S.best];
       yoEstado('finger', 'done', yoPulgarImg());
-      if (!S.face.result) { say('✓ Pulgar listo. Ahora gira el teléfono hacia ti', 'ok'); await yoPausa(1200); }
+      if (!S.face.result) { sayPaso('✓ Pulgar listo. Ahora gira el teléfono hacia ti', 'Listo, tu pulgar. Ahora, tu rostro: gira el teléfono hacia ti.'); await yoPausa(1600); }
       nextStep();   // huella lista → rostro → firma → resultado
     } catch (e) { say(e.message, 'bad'); S.mode = 'finger'; }
     finally { S.ending = false; }
@@ -3815,7 +3828,7 @@
   //   · Rostro: la foto de la cédula (frente) contra una selfie en vivo con prueba de vida
   //     (parpadeo y giro de cabeza, en orden al azar). Motor: face-api (red de reconocimiento
   //     de 128 dimensiones), cargado bajo demanda, ejecutado en el teléfono.
-  //   · Firma: la firma impresa en el frente de la cédula contra 3 firmas dibujadas con el dedo.
+  //   · Firma: la firma impresa en el frente de la cédula contra 2 firmas dibujadas con el dedo.
   //     Motor propio SigEngine (rasgos que se conservan al firmar con el dedo).
   const SE = window.SigEngine;
   S.face = { card: null, result: null, status: 'pendiente' };
@@ -3944,10 +3957,14 @@
   const cfC = document.createElement('canvas');
   function cardPresence(C, vr, now, phase, gray) {
     if (FACE.tiny && !C.faceJob && now - (C.faceAt || 0) > 420) {
-      const fa = window.faceapi, k = 360 / vr.w; cfC.width = 360; cfC.height = Math.max(8, Math.round(vr.h * k));
-      cfC.getContext('2d').drawImage(video, vr.x, vr.y, vr.w, vr.h, 0, 0, cfC.width, cfC.height);
-      C.faceJob = fa.detectAllFaces(cfC, new fa.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.35 })).then((ds) => {
-        C.faceRes = ds.map((d) => ({ x: d.box.x / cfC.width, y: d.box.y / cfC.height, w: d.box.width / cfC.width, h: d.box.height / cfC.height, score: d.score }));
+      // solo la mitad izquierda del marco (donde va la foto del titular), al doble de resolución y con más contraste:
+      // en el marco completo la cara de la cédula quedaba de ~50 px y el detector no la veía si la foto es clara
+      const fa = window.faceapi, cw = 0.6, sw = vr.w * cw, k = 360 / sw; cfC.width = 360; cfC.height = Math.max(8, Math.round(vr.h * k));
+      const cx = cfC.getContext('2d'); cx.filter = 'contrast(1.35) brightness(0.95)';
+      cx.drawImage(video, vr.x, vr.y, sw, vr.h, 0, 0, cfC.width, cfC.height); cx.filter = 'none';
+      C.faceJob = fa.detectAllFaces(cfC, new fa.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.3 })).then((ds) => {
+        // coordenadas relativas al marco completo (x y ancho se escalan por la fracción recortada)
+        C.faceRes = ds.map((d) => ({ x: (d.box.x / cfC.width) * cw, y: d.box.y / cfC.height, w: (d.box.width / cfC.width) * cw, h: d.box.height / cfC.height, score: d.score }));
         C.faceAt = performance.now(); C.faceJob = null;
       }).catch(() => { C.faceJob = null; });
     }
@@ -3955,7 +3972,10 @@
     C.edges = Ed.sides;
     const fresh = C.faceRes && now - C.faceAt < 1600;
     const photo = fresh && C.faceRes.find((f) => f.x + f.w / 2 < 0.6 && f.h > 0.14 && f.h < 0.8);
-    C.photoSeen = !!photo;
+    // frente: la foto del titular se da por vista durante unos segundos, así un parpadeo del detector no reinicia el conteo
+    if (photo) C.photoAt = now;
+    const photoHeld = phase === 'front' && C.photoAt && now - C.photoAt < FRONT.photoHoldMs;
+    C.photoSeen = !!photo || !!photoHeld;
     if (phase === 'front') {
       if (Ed.sides < 2) return { ok: false, known: true, msg: 'Buscando la cédula… encuádrala para que se vean sus bordes dentro del marco', stage: 'card' };
       if (!FACE.tiny) {
@@ -3964,6 +3984,7 @@
         if (now - C.t0 > 20000 && C.edgeRun >= 6) return { ok: true, known: false };
         return { ok: false, known: false, msg: 'Preparando la cámara… mantén la cédula dentro del marco', stage: 'load' };
       }
+      if (photoHeld) return { ok: true, known: true };
       if (!fresh) return { ok: false, known: true, msg: 'Revisando la cédula…', stage: 'face' };
       return photo ? { ok: true, known: true } : { ok: false, known: true, msg: 'Muestra el lado con tu foto, con la foto a la izquierda', stage: 'face' };
     }
@@ -3976,7 +3997,7 @@
   function autoRefocus(C, blurry, now) {
     if (!blurry) { C.blurSince = 0; return; }
     if (!C.blurSince) C.blurSince = now;
-    if (now - C.blurSince > 2200 && now - (C.lastRefocus || 0) > 3000) { C.lastRefocus = now; focusAt(0.5, 0.5); }
+    if (now - C.blurSince > 1500 && now - (C.lastRefocus || 0) > 2500) { C.lastRefocus = now; focusAt(0.5, 0.5); }
   }
   // silueta de la cédula dentro del marco del frente: dónde va la foto
   function drawFrontHint(g, gd, C) {
@@ -4053,30 +4074,26 @@
     const [text, cls, ok0] = docGate(a, 0.05);   // de cerca el pulso mueve más la imagen: tolerancia mayor
     // filtro de trazos en vivo: guía inmediata (sin esperar la foto) y solo cuenta quietud si la firma está completa
     let L = null; try { L = sigLive(vr); } catch (e) {}
-    // memoria corta: un cuadro dudoso no reinicia todo (basta 3 de los últimos 4 con la firma completa)
-    const H = (C.liveHist = (C.liveHist || []).concat([!!(L && L.ok)]).slice(-5)), okCount = H.slice(-4).filter(Boolean).length;
-    const liveOk = !L || okCount >= 3 || (H.length < 4 && L.ok);
-    // quietud propia de esta fase: más tolerante que en la cédula completa
-    if (ok0 && liveOk && a.motion <= 0.05) { C.sigRun = (C.sigRun || 0) + 1; C.peak = Math.max((C.peak || 0) * 0.98, a.sharpness); }
-    else C.sigRun = Math.max(0, (C.sigRun || 0) - 1);
-    const NEED = 3, ready = force || (C.sigRun >= NEED && a.sharpness >= (C.peak || 0) * 0.8);
+    // dispara con el PRIMER cuadro bueno: firma completa en vivo, nítida (docGate) y sin movimiento respecto del anterior.
+    // No se espera una racha de cuadros quietos ni una ráfaga: la foto es ese mismo instante.
+    const liveOk = !L || L.ok;
+    const ready = force || (ok0 && liveOk && a.motion <= 0.05);   // quietud propia de esta fase: más tolerante que en la cédula completa
     C.box = null;
-    chips([['trazos', L ? L.state !== 'none' : null], ['completa', L ? liveOk : null], ['quieta ' + Math.min(C.sigRun || 0, NEED) + '/' + NEED, (C.sigRun || 0) >= NEED]]);
-    if (!force && !ok0 && !(liveOk && C.sigRun)) { say(/Encuadra/.test(text) ? 'Acerca el teléfono a tu firma y encuádrala en el marco' : text, cls); return; }
+    chips([['trazos', L ? L.state !== 'none' : null], ['completa', L ? liveOk : null], ['quieta', ok0 && a.motion <= 0.05]]);
+    if (!force && !ok0) { say(/Encuadra/.test(text) ? 'Acerca el teléfono a tu firma y encuádrala en el marco' : text, cls); return; }
     if (!force && !liveOk) { say(L.msg, L.state === 'none' ? '' : 'warn'); return; }
-    if (!ready) { say('Firma completa ✓ mantén quieto un momento', 'ok'); progress(1 / 4 + Math.min(1, (C.sigRun || 0) / NEED) / 4 * 0.9); return; }
+    if (!ready) { say('Firma completa ✓ mantén quieto', 'ok'); return; }
     say('Revisando que la firma esté completa…', 'ok');
-    const { shot, ss } = await burst(1800, vr, force ? 1 : 3);
+    const { shot, ss } = await burst(1800, vr, 1);
     if (S.mode !== 'card' || C.phase !== 'sig') return;
-    if (!force && ss < C.peak * 0.75) { C.sigRun = 1; say('La foto salió movida, repitiendo…', 'warn'); return; }
     let chk = sigCompleteness(shot.canvas);
-    // si en vivo la firma se vio completa de forma sostenida, se confía en eso aunque la revisión fina dude
-    const strong = H.filter(Boolean).length >= 4 && S.sigLive && S.sigLive.sc;
+    // el análisis en vivo de este mismo cuadro vio la firma completa: se confía en eso aunque la revisión fina dude
+    const strong = !force && L && L.ok && S.sigLive && S.sigLive.sc;
     if (!chk.ok && strong && chk.state !== 'none') {
       const sc = S.sigLive.sc, W = shot.canvas.width, Hh = shot.canvas.height, bx = Math.max(0, (sc.x0 - 0.03) * W), by = Math.max(0, (sc.y0 - 0.06) * Hh);
       chk = { ok: true, box: { x: bx, y: by, w: Math.min(W, (sc.x1 + 0.03) * W) - bx, h: Math.min(Hh, (sc.y1 + 0.06) * Hh) - by }, viaLive: true };
     }
-    if (!chk.ok && !(force && chk.box)) { C.sigRun = 0; C.liveHist = []; C.pauseUntil = performance.now() + 600; say(chk.msg, 'warn'); return; }
+    if (!chk.ok && !(force && chk.box)) { C.pauseUntil = performance.now() + 600; say(chk.msg, 'warn'); return; }
     flash();
     // lo que había (la firma del frente), por si la persona descarta este acercamiento
     const previo = { box: S.sig.box, boxAuto: S.sig.boxAuto, ref: S.sig.ref, refInfo: S.sig.refInfo, status: S.sig.status, srcCanvas: S.sig.srcCanvas, source: S.sig.source };
@@ -4418,14 +4435,15 @@
       selfieFull: F.shots.map((s) => s.canvas.toDataURL('image/jpeg', 0.85)), intra: intra.map((x) => +x.toFixed(3)), flags, at: new Date().toISOString(), cardFaces: C ? C.faces : 0 };
     // sin hoja intermedia: la selfie queda en la tira y se sigue solo (el detalle está en el resultado)
     progress(1); yoEstado('face', 'done', yoSelfie(F));
-    say(S.sig.result ? '✓ Rostro listo' : '✓ Rostro listo. Ahora tu firma', 'ok');
-    await yoPausa(1100);
+    if (S.sig.result) say('✓ Rostro listo', 'ok');
+    else sayPaso('✓ Rostro listo. Ahora tu firma', 'Listo, tu rostro. Ahora, tu firma: firma con el dedo en la pantalla.');
+    await yoPausa(S.sig.result ? 1100 : 1600);
     if (S.mode === 'face-done') nextStep();   // salvo que la persona haya pedido repetir algo en la pausa
   }
   const livText = (R) => (R.liveness.eventos || []).map((e) => e.tipo).join(' → ') || 'superada';
 
   // ───────── paso 3: firma ─────────
-  const SIG_N = 3;
+  const SIG_N = 2;
   // reset = false: se vuelve a la firma después de repetir otra fase; se conservan las firmas ya hechas
   function startSig(reset = true) {
     S.mode = 'sig'; $('#cam').classList.remove('screenlight'); closeCamera(); show('sig'); window.scrollTo(0, 0);
@@ -4506,7 +4524,7 @@
     const cv = $('#sigPad'), r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); PAD.lastW = r.width;
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, r.width, r.height);
-    g.strokeStyle = 'rgba(169,182,191,.35)'; g.lineWidth = 1; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(16, r.height * 0.72); g.lineTo(r.width - 16, r.height * 0.72); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = 'rgba(169,182,191,.35)'; g.lineWidth = 1; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(16, r.height * 0.84); g.lineTo(r.width - 16, r.height * 0.84); g.stroke(); g.setLineDash([]);
     PAD.strokes = []; PAD.cur = null; $('#sigOk').disabled = true;
     $('#sigCount').textContent = `Firma ${Math.min(S.sig.tries.length + 1, SIG_N)} de ${SIG_N}`;
   }
@@ -4528,10 +4546,12 @@
   $('#sigOk').addEventListener('click', () => {
     if (!PAD.strokes.length) return;
     const cv = $('#sigPad'), strokes = PAD.strokes.map((s) => s.map((p) => ({ x: +p.x.toFixed(1), y: +p.y.toFixed(1), t: Math.round(p.t), p: +p.p.toFixed(3) })));
-    // si la firma llegó al borde, quedó cortada o apretada: se pide repetir con más espacio
-    { const r = cv.getBoundingClientRect(), m = 5; let edge = false;
-      for (const s of strokes) for (const p of s) if (p.x < m || p.x > r.width - m || p.y < m || p.y > r.height - m) edge = true;
-      if (edge) { say2('Tu firma llegó al borde del recuadro y quedó cortada. Fírmala un poco más chica o gira el teléfono (horizontal) para tener más espacio.'); sigPadReset(); return; } }
+    // salirse un poco del recuadro es normal: esos puntos se recortan al borde y la firma vale.
+    // Solo se pide repetir si una parte importante quedó fuera (más del 12 % de los puntos).
+    { const r = cv.getBoundingClientRect(); let out = 0, n = 0;
+      for (const s of strokes) for (const p of s) { n++; if (p.x < 0 || p.x > r.width || p.y < 0 || p.y > r.height) out++;
+        p.x = Math.min(r.width, Math.max(0, p.x)); p.y = Math.min(r.height, Math.max(0, p.y)); }
+      if (out > n * 0.12) { say2('Una parte de tu firma quedó fuera del recuadro. Fírmala un poco más chica o gira el teléfono (horizontal) para tener más espacio.'); sigPadReset(); return; } }
     let d; try { d = SE.describe(SE.rasterStrokes(strokes, 3)); } catch (e) { say2(e.message); return; }
     const t = { strokes, desc: d, dyn: SE.dynamics(strokes), png: cv.toDataURL('image/png'), pointer: PAD.type, at: new Date().toISOString() };
     t.vsRef = S.sig.ref ? SE.compare(d, S.sig.ref) : null;
@@ -4544,7 +4564,7 @@
     const n = S.sig.tries.length, ult = S.sig.tries[n - 1];
     if (!S.sig.result) yoEstado('sig', 'now', ult ? ult.png : null, n ? `${n}/${SIG_N}` : '');
     $('#sigProg').style.width = Math.round(100 * Math.min(n, SIG_N) / SIG_N) + '%';
-    say2(S.sig.tries.length ? `Firma ${S.sig.tries.length} registrada${S.sig.tries[S.sig.tries.length - 1].vsRef ? ' · parecido con la cédula ' + S.sig.tries[S.sig.tries.length - 1].vsRef.score + '/100' : ''}. ${S.sig.tries.length < SIG_N ? 'Firma otra vez, como lo haces siempre.' : ''}` : 'Firma con el dedo como lo haces siempre. Te pediremos 3 firmas.');
+    say2(S.sig.tries.length ? `Firma ${S.sig.tries.length} registrada${S.sig.tries[S.sig.tries.length - 1].vsRef ? ' · parecido con la cédula ' + S.sig.tries[S.sig.tries.length - 1].vsRef.score + '/100' : ''}. ${S.sig.tries.length < SIG_N ? 'Firma otra vez, como lo haces siempre.' : ''}` : 'Firma con el dedo como lo haces siempre. Te pediremos 2 firmas.');
   }
   function reevaluateSig() { for (const t of S.sig.tries) t.vsRef = S.sig.ref ? SE.compare(t.desc, S.sig.ref) : null; sigList(); if (S.sig.tries.length >= SIG_N) evaluateSig(); }
   async function evaluateSig() {
@@ -4556,12 +4576,13 @@
     // sin hoja intermedia: la mejor firma queda en la tira y se pasa al resultado (ahí está el detalle y el botón para repetir)
     yoEstado('sig', 'done', S.sig.tries[ev.best].png, '');
     box.innerHTML = '<div class="notice" style="background:rgba(127,212,146,.12);border-color:rgba(127,212,146,.3);color:var(--ink)">✓ Firma lista. Preparando tu resultado…</div>';
-    await yoPausa(900);
+    anunciar('Listo, tu firma. Estamos preparando tu resultado.');
+    await yoPausa(1400);
     if (S.mode === 'sig' && S.sig.result) nextStep();
   }
   function sigFactsHtml() {
     const R = S.sig.result, b = R.vsRef[R.best], p = b.parts;
-    return `<dt>Parecido con la cédula (2 mejores)</dt><dd>${R.match}/100</dd><dt>Consistencia entre tus firmas</dt><dd>${R.consistency ?? '—'}/100</dd>
+    return `<dt>Parecido con la cédula (promedio)</dt><dd>${R.match}/100</dd><dt>Consistencia entre tus firmas</dt><dd>${R.consistency ?? '—'}/100</dd>
       <dt>Relación cédula / propia</dt><dd>${R.relative ?? '—'}</dd><dt>Por firma</dt><dd>${R.vsRef.map((r) => r.score).join(' · ')}</dd>
       <dt>Trazos coincidentes</dt><dd>${p.chamfer} (${b.overlap}% superpuesto)</dd><dt>Perfiles superior/inferior</dt><dd>${p.envelope}</dd><dt>Ritmo horizontal</dt><dd>${p.proj}</dd>
       <dt>Direcciones del trazo</dt><dd>${p.dir}</dd><dt>Distribución de tinta</dt><dd>${p.grid}</dd><dt>Proporción · inclinación</dt><dd>${p.aspect} · ${p.slant}</dd>
@@ -4734,7 +4755,7 @@
       row('Trazos coincidentes', `${b.parts.chamfer} (${b.overlap} % superpuesto)`); row('Perfiles · ritmo', `${b.parts.envelope} · ${b.parts.proj}`); row('Direcciones · tinta', `${b.parts.dir} · ${b.parts.grid}`);
       row('Proporción · inclinación', `${b.parts.aspect} · ${b.parts.slant}`); row('Veredicto', G.verdict.text); y += 2;
       doc.setFontSize(8); doc.setTextColor(110, 122, 130);
-      doc.text(doc.splitTextToSize('Método: ambas firmas se llevan a una forma canónica (recorte, línea base, 64 px de alto, esqueleto y grosor único) para eliminar diferencias de instrumento. Se comparan trazos tras la mejor deformación afín (chaflán simétrico truncado), envolventes y ritmo con DTW, direcciones del trazo, distribución de tinta, proporción e inclinación. Las 3 firmas se comparan también entre sí para medir la variabilidad propia. Se conserva la dinámica (tiempos y trazos) de cada firma como evidencia.', W - 2 * M), M, y); y += 20;
+      doc.text(doc.splitTextToSize('Método: ambas firmas se llevan a una forma canónica (recorte, línea base, 64 px de alto, esqueleto y grosor único) para eliminar diferencias de instrumento. Se comparan trazos tras la mejor deformación afín (chaflán simétrico truncado), envolventes y ritmo con DTW, direcciones del trazo, distribución de tinta, proporción e inclinación. Las 2 firmas se comparan también entre sí para medir la variabilidad propia. Se conserva la dinámica (tiempos y trazos) de cada firma como evidencia.', W - 2 * M), M, y); y += 20;
     }
     doc.setFontSize(8); doc.setTextColor(120, 130, 138);
     doc.text(doc.splitTextToSize('Umbrales de rostro y firma preliminares (firma ajustada con firmas sintéticas). Deben calibrarse con capturas reales antes de usarse para decisiones.', W - 2 * M), M, y);
@@ -4971,16 +4992,35 @@
     if (!hasVoice || !UX.voice || !text || !/^(card|finger|face)/.test(S.mode || '') || (/^finger/.test(S.mode) && S.fp && S.fp.photo)) return;
     const t = clean(text); if (!t || t.length < 3 || /Cannot|undefined|null|Error|properties|Failed/i.test(t)) return;   // no se leen errores técnicos
     UX.pending = t; if (UX.timer) return;   // ya hay uno agendado: hablará el mensaje más reciente
+    const espera = Math.max(800, (UX.holdUntil || 0) - performance.now());   // tras un anuncio de paso, se espera a que termine
     UX.timer = setTimeout(() => {
       UX.timer = 0; const now = performance.now(), msg = UX.pending; if (!msg) return;
       if (msg === UX.lastSpoken && now - UX.lastSpokenAt < 8000) return;
-      if (UX.speaking || speechSynthesis.speaking) { setTimeout(() => voice(UX.pending || msg), 700); return; }
+      if (UX.speaking || speechSynthesis.speaking || now < (UX.holdUntil || 0)) { setTimeout(() => voice(UX.pending || msg), 700); return; }
       const u = new SpeechSynthesisUtterance(msg); u.lang = (esVoice && esVoice.lang) || 'es-CL'; if (esVoice) u.voice = esVoice; u.rate = 1.0;
       u.onstart = () => { UX.speaking = true; }; u.onend = u.onerror = () => { UX.speaking = false; };
       UX.lastSpoken = msg; UX.lastSpokenAt = now;
       try { speechSynthesis.speak(u); } catch (e) {}
-    }, 800);
+    }, espera);
   }
+  // Cambio de paso: anuncio prioritario e inconfundible. Corta lo que se esté diciendo, suena un acorde
+  // de «paso terminado» (distinto del de foto buena), vibra dos veces y lo dice sin esperar; los mensajes
+  // normales quedan en pausa hasta que termina. El acorde y la vibración suenan aunque la voz esté silenciada.
+  function anunciar(texto) {
+    try { navigator.vibrate?.([90, 70, 90]); } catch (e) {}
+    uxPaso();
+    if (!hasVoice || !UX.voice || !texto) return;
+    voiceStop();
+    const t = clean(texto), u = new SpeechSynthesisUtterance(t);
+    u.lang = (esVoice && esVoice.lang) || 'es-CL'; if (esVoice) u.voice = esVoice; u.rate = 0.95; u.volume = 1;
+    UX.holdUntil = performance.now() + 900 + t.length * 75;   // estimado; se ajusta al terminar
+    u.onstart = () => { UX.speaking = true; };
+    u.onend = u.onerror = () => { UX.speaking = false; UX.holdUntil = performance.now() + 400; };
+    UX.lastSpoken = t; UX.lastSpokenAt = performance.now();
+    setTimeout(() => { try { speechSynthesis.speak(u); } catch (e) {} }, 380);   // después del acorde
+  }
+  // muestra el mensaje en pantalla sin leerlo (lo lee el anuncio, con otras palabras)
+  function sayPaso(text, hablado) { const m = $('#msg'); m.textContent = text; m.className = 'msg ok'; anunciar(hablado); }
   function voiceStop() { clearTimeout(UX.timer); UX.timer = 0; UX.pending = null; try { if (hasVoice) speechSynthesis.cancel(); } catch (e) {} UX.speaking = false; }
   // iPhone exige un toque del usuario para habilitar voz y sonido: se «despiertan» al tocar Comenzar / Entendido
   function uxUnlock() {
@@ -5007,6 +5047,20 @@
       o.type = 'sine'; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(1320, t + 0.12);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
       o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.25);
+    } catch (e) {}
+  }
+
+  // acorde de «paso terminado»: tres notas ascendentes, más claro que el de foto buena
+  function uxPaso() {
+    try {
+      const ac = UX.audio; if (!ac || ac.state !== 'running') return;
+      const t0 = ac.currentTime;
+      [523.25, 659.25, 783.99].forEach((f, i) => {
+        const o = ac.createOscillator(), g = ac.createGain(), t = t0 + i * 0.11, largo = i === 2 ? 0.45 : 0.16;
+        o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + largo);
+        o.connect(g).connect(ac.destination); o.start(t); o.stop(t + largo + 0.02);
+      });
     } catch (e) {}
   }
 
@@ -5347,7 +5401,7 @@
       apiFinal(habilita || !res.documento ? 'ok' : 'warn', 'Tu validación fue enviada', txt,
         'Ya puedes cerrar esta página. Este enlace no se puede volver a usar.');
       if (res.url_retorno) apiVolver(res.url_retorno);
-      try { uxGood(); voice('Tu validación fue enviada. ' + txt); } catch (e) {}
+      try { anunciar('Terminaste. Tu validación fue enviada. ' + txt); } catch (e) {}   // voice() no habla fuera de la cámara
     } catch (e) {
       const cerrada = e.status === 409 || e.status === 410;
       if (cerrada) { apiLinkCerrado(e); return; }

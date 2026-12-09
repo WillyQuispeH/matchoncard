@@ -7,7 +7,7 @@ const num = (name: string, def: number) => (process.env[name] ? Number(process.e
 
 // Sin base de datos ni KEK: la API arma, firma y reintenta; este servicio solo hace la llamada al cliente.
 export const config = {
-  puerto: num('PORT', 4562),
+  puerto: num('PORT', 4762),
   timeoutMs: num('WEBHOOK_TIMEOUT_MS', 10_000),
 };
 export type Config = typeof config;

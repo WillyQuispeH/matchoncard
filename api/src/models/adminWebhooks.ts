@@ -11,6 +11,13 @@ import { WebhooksService } from './webhooks';
 export class AdminWebhooksService {
   constructor(private db: DbService, private audit: AuditoriaService, private webhooks: WebhooksService) {}
 
+  // detalle del documento en app-admin: a qué URL se avisa y qué avisos se han enviado (del documento y de sus firmantes)
+  async deDocumento(clienteId: string, documentoId: string) {
+    const d = await this.db.uno(Q.URLS_DE_DOCUMENTO, [documentoId, clienteId]);
+    const filas = await this.db.q(Q.WEBHOOKS_DE_DOCUMENTO, [config.webhooks.maxIntentos, documentoId, clienteId]);
+    return { url_confirmacion: d?.url_confirmacion ?? null, url_retorno: d?.url_retorno ?? null, webhooks: filas };
+  }
+
   async listar(f: { estado?: string; cliente?: string; pagina?: number }) {
     const params: unknown[] = [config.webhooks.maxIntentos];
     let where = 'true';

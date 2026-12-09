@@ -19,6 +19,7 @@ export const MOTIVOS: Record<string, string> = {
   rostro_no_confirmada: 'El rostro no se pudo confirmar',
   firma_no_coincide: 'La firma no coincide con la de la cédula',
   firma_no_confirmada: 'La firma no se pudo confirmar',
+  aprobacion_manual: 'Aprobada manualmente por un operador',
 };
 
 export const FILTROS_ESTADO: [string, string][] = [
@@ -30,7 +31,7 @@ export const FILTROS_ESTADO: [string, string][] = [
 export const COLORES = ['#5DB1D1', '#F1B84B', '#3FD49A', '#C792EA', '#F2786A', '#7FD1C7', '#E6A0C4', '#A3BE8C'];
 
 // tamaño por defecto del recuadro de firma (puntos PDF)
-export const CAJA = { ancho: 200, alto: 70 };
+export const CAJA = { ancho: 150, alto: 60 };
 
 // color de cada estado de un webhook (tonos de Badge)
 export const TONO_WEBHOOK: Record<string, string> = { pendiente: 'pendiente', fallido: 'rechazada', entregado: 'aprobada', descartado: '' };

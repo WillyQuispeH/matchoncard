@@ -22,6 +22,7 @@ interface ValidacionState {
   validacionCrear: (d: INuevaValidacion) => Promise<IValidacionCreada | null>;
   validacionInforme: (id: string) => Promise<{ blob: Blob; folio: string } | null>;
   validacionEvidencia: (id: string, motivo: string) => Promise<Blob | null>;
+  validacionAprobar: (id: string, motivo: string) => Promise<boolean>;
   validacionBorrar: (id: string, motivo: string) => Promise<boolean>;
   validacionLimpiarAccion: () => void;
   validacionCerrar: () => void;
@@ -77,6 +78,11 @@ export const useValidacionStore = create<ValidacionState>((set, get) => ({
     const r = await ejecutar<ValidacionState, Blob>(set, 'estadoAccion', async () => (await validacionService.evidencia(id, motivo)).data);
     if (r) void get().validacionDetalle(id);
     return r;
+  },
+  validacionAprobar: async (id, motivo) => {
+    const r = await ejecutar<ValidacionState, unknown>(set, 'estadoAccion', async () => (await validacionService.aprobar(id, motivo)).data);
+    if (r) { void get().validacionDetalle(id); void get().validacionFiltrar({ pagina: get().filtro.pagina }); }
+    return !!r;
   },
   validacionBorrar: async (id, motivo) => {
     const r = await ejecutar<ValidacionState, unknown>(set, 'estadoAccion', async () => (await validacionService.borrar(id, motivo)).data);

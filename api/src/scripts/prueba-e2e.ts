@@ -1,17 +1,17 @@
 // Prueba de punta a punta contra una API en marcha: simula a Portalfirma (cliente) y al teléfono (captura cifrada).
-// Uso: API_URL=http://127.0.0.1:4561 (entrada pública: app) CLIENTE_ID=... CLIENTE_SECRETO=... WEBHOOK_SECRETO=... ZIP=ruta.zip yarn test:e2e
+// Uso: API_URL=http://127.0.0.1:4761 (entrada pública: app) CLIENTE_ID=... CLIENTE_SECRETO=... WEBHOOK_SECRETO=... ZIP=ruta.zip yarn test:e2e
 import 'dotenv/config';
 import { createHash, createHmac, webcrypto } from 'crypto';
 import { readFileSync } from 'fs';
 import { createServer } from 'http';
 import * as jwt from 'jsonwebtoken';
 
-const API = process.env.API_URL || 'http://127.0.0.1:4561';
+const API = process.env.API_URL || 'http://127.0.0.1:4761';
 const ID = process.env.CLIENTE_ID!, SEC = process.env.CLIENTE_SECRETO!, WSEC = process.env.WEBHOOK_SECRETO!;
 const ZIP = readFileSync(process.env.ZIP!);
 let fallas = 0;
-// api-webhook corre en otro contenedor: con Docker usa RECEPTOR_URL=http://host.docker.internal:4555/webhook RECEPTOR_HOST=0.0.0.0
-const RECEPTOR = process.env.RECEPTOR_URL || 'http://127.0.0.1:4555/webhook';
+// api-webhook corre en otro contenedor: con Docker usa RECEPTOR_URL=http://host.docker.internal:4755/webhook RECEPTOR_HOST=0.0.0.0
+const RECEPTOR = process.env.RECEPTOR_URL || 'http://127.0.0.1:4755/webhook';
 const ok = (cond: unknown, msg: string) => { console.log(`${cond ? '✓' : '✗'} ${msg}`); if (!cond) fallas++; };
 const tokenCliente = (vida = 120) => jwt.sign({}, SEC, { algorithm: 'HS256', issuer: ID, expiresIn: vida });
 const cli = (metodo: string, ruta: string, cuerpo?: unknown, vida?: number) =>
@@ -56,7 +56,7 @@ async function flujo(rut: string, runLeido: string[], nivel: N, alterarHash = fa
 }
 
 async function main() {
-  await new Promise<void>((ok) => receptor.listen(4555, process.env.RECEPTOR_HOST || '127.0.0.1', ok));
+  await new Promise<void>((ok) => receptor.listen(4755, process.env.RECEPTOR_HOST || '127.0.0.1', ok));
   ok((await fetch(API + '/health')).status === 200, 'health responde');
   ok((await fetch(API + '/v1/validaciones/x', { headers: { id: ID } })).status === 401, 'sin JWT → 401');
   ok((await cli('POST', '/v1/validaciones', { rut: '11.111.111-1' }, 3600)).status === 401, 'JWT de 1 hora → 401 (máx. 5 min)');

@@ -11,7 +11,18 @@ export type Factor = 'ok' | 'warn' | 'bad' | 'omitida' | null;
 // nivel de un factor tal como lo entregó el teléfono ('omitida': el titular siguió sin huella)
 export const factor = (f: any): Factor => (f?.omitida ? 'omitida' : f?.nivel ?? null);
 // destino del QR de la estampa
-export const urlVerificacion = (validacionId: string) => `${config.urlPublica}/verificar/${validacionId}`;
+// URL corta del QR de la estampa, TODA EN MAYÚSCULAS: /V/<id en base32, 26 caracteres>. En mayúsculas el QR usa
+// el modo alfanumérico (más compacto) y cabe en 29×29 módulos con corrección M, la que permite el ícono al centro.
+// El esquema y el dominio no distinguen mayúsculas. La app la redirige a /verificar/<id>; los QR antiguos siguen sirviendo.
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+function base32(b: Buffer) {
+  let bits = 0, val = 0, out = '';
+  for (const x of b) { val = (val << 8) | x; bits += 8; while (bits >= 5) { out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; } }
+  if (bits > 0) out += B32[(val << (5 - bits)) & 31];
+  return out;
+}
+export const urlVerificacion = (validacionId: string) =>
+  `${config.urlPublica.toUpperCase()}/V/${base32(Buffer.from(validacionId.replace(/-/g, ''), 'hex'))}`;
 // actor de la auditoría para lo que se consulta desde el QR
 export const ACTOR_PUBLICO = 'publico:qr';
 

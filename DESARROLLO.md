@@ -123,11 +123,11 @@ Cada servicio tiene dos archivos de variables, y ninguno va a git:
 
 | Servicio        | `yarn dev`                               | Puerto | `.env` local                                                                                                                                        |
 | --------------- | ---------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api`           | `nodemon src/server.ts` (ts-node)        | 4560   | PostgreSQL local en `127.0.0.1:5432` (base `matchoncard`), bucket R2 `matchoncard`, `PUBLIC_URL=http://127.0.0.1:4561`, `ALLOW_HTTP_CALLBACKS=true` |
-| `api-webhook`   | `nodemon src/server.ts` (ts-node)        | 4562   | Sin base de datos ni KEK; la API lo llama por `WEBHOOK_SERVICE_URL=http://127.0.0.1:4562`                                                           |
-| `api-signature` | nodemon + uvicorn (vigila `firmador.py`) | 4563   | Certificado de prueba en `./tmp-firma` y la fuente Arial de Windows                                                                                 |
-| `app`           | `next dev`                               | 4561   | `API_INTERNAL_URL=http://127.0.0.1:4560`                                                                                                            |
-| `app-admin`     | `next dev`                               | 4564   | `API_INTERNAL_URL=http://127.0.0.1:4560`                                                                                                            |
+| `api`           | `nodemon src/server.ts` (ts-node)        | 4760   | PostgreSQL local en `127.0.0.1:5432` (base `matchoncard`), bucket R2 `matchoncard`, `PUBLIC_URL=http://127.0.0.1:4761`, `ALLOW_HTTP_CALLBACKS=true` |
+| `api-webhook`   | `nodemon src/server.ts` (ts-node)        | 4762   | Sin base de datos ni KEK; la API lo llama por `WEBHOOK_SERVICE_URL=http://127.0.0.1:4762`                                                           |
+| `api-signature` | nodemon + uvicorn (vigila `firmador.py`) | 4763   | Certificado de prueba en `./tmp-firma` y la fuente Arial de Windows                                                                                 |
+| `app`           | `next dev`                               | 4761   | `API_INTERNAL_URL=http://127.0.0.1:4760`                                                                                                            |
+| `app-admin`     | `next dev`                               | 4764   | `API_INTERNAL_URL=http://127.0.0.1:4760`                                                                                                            |
 
 Las claves de los `.env` locales son aleatorias y solo sirven en tu equipo. En `app` y `app-admin`, `next build` y `next start` también cargan `.env.production`; para probar en local usa `yarn dev`.
 
@@ -144,7 +144,7 @@ Los scripts de la API (`migrar`, `cliente:crear`, `admin:crear`, `bucket:configu
 **Pruebas de punta a punta** (contra la entrada pública, `app`, con la API, api-webhook y api-signature en marcha):
 
 ```bash
-API_URL=http://127.0.0.1:4561 CLIENTE_ID=portalfirma CLIENTE_SECRETO=... WEBHOOK_SECRETO=... ZIP=evidencia-de-prueba.zip yarn test:e2e
+API_URL=http://127.0.0.1:4761 CLIENTE_ID=portalfirma CLIENTE_SECRETO=... WEBHOOK_SECRETO=... ZIP=evidencia-de-prueba.zip yarn test:e2e
 API_URL=... CLIENTE_ID=... CLIENTE_SECRETO=... WEBHOOK_SECRETO=... ZIP=... PDF=contrato.pdf yarn test:documentos
 ```
 
@@ -152,16 +152,16 @@ Hoy pasan 27 pruebas de validaciones y 30 de documentos. Si las corres seguidas,
 
 ### Probar desde el celular en la red local (sin ngrok)
 
-La cámara del teléfono solo funciona en `https`, así que `app` y `app-admin` se levantan con un certificado propio. El celular y el PC deben estar en la misma red. Solo `app` (4561) y `app-admin` (4564) quedan abiertos a la red: la API y los demás servicios siguen en `127.0.0.1`, porque el teléfono pasa por los Route Handlers de Next.
+La cámara del teléfono solo funciona en `https`, así que `app` y `app-admin` se levantan con un certificado propio. El celular y el PC deben estar en la misma red. Solo `app` (4761) y `app-admin` (4764) quedan abiertos a la red: la API y los demás servicios siguen en `127.0.0.1`, porque el teléfono pasa por los Route Handlers de Next.
 
 **Una vez por equipo**
 
 1. Certificado (usa tu IP de `ipconfig`): `bash scripts/certificado-dev.sh 192.168.1.88`. Queda en `certs-dev/`, que no va a git. Si tu IP cambia, vuelve a correrlo con la nueva: la CA se reutiliza y no hay que reinstalar nada en los celulares. Conviene reservar la IP del PC en el router.
-2. `PUBLIC_URL=https://192.168.1.88:4561` en `api/.env`. Con ella salen los links de captura.
+2. `PUBLIC_URL=https://192.168.1.88:4761` en `api/.env`. Con ella salen los links de captura.
 3. CORS del bucket, para que el teléfono pueda subir la evidencia: `cd api && yarn bucket:configurar`. Suma el origen de `PUBLIC_URL` sin borrar los demás.
 4. Firewall de Windows, en una PowerShell **como administrador**:
    ```powershell
-   New-NetFirewallRule -DisplayName "MatchOnCard dev (red local)" -Direction Inbound -Protocol TCP -LocalPort 4561,4564 -Action Allow -Profile Private
+   New-NetFirewallRule -DisplayName "MatchOnCard dev (red local)" -Direction Inbound -Protocol TCP -LocalPort 4761,4764 -Action Allow -Profile Private
    ```
    La red Wi-Fi o Ethernet del PC debe estar como **privada**, no pública.
 
@@ -176,7 +176,7 @@ La cámara del teléfono solo funciona en `https`, así que `app` y `app-admin` 
 yarn dev:red     # en app y en app-admin (en vez de yarn dev); api, api-webhook y api-signature con yarn dev, como siempre
 ```
 
-Desde el celular: `https://192.168.1.88:4561/demo`, los links `/captura/<token>` que entrega la API, y `https://192.168.1.88:4564` para app-admin. En el PC también funciona `https://localhost:4561`.
+Desde el celular: `https://192.168.1.88:4761/demo`, los links `/captura/<token>` que entrega la API, y `https://192.168.1.88:4764` para app-admin. En el PC también funciona `https://localhost:4761`.
 
 ## Puesta en marcha del servidor (una vez)
 

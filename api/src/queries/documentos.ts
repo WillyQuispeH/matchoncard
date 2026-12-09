@@ -32,6 +32,9 @@ export const SUPRIMIR_FIRMANTES = `update firmantes set rut_cifrado = '', estado
 // firma tras la validación
 export const VALIDACION_DE_FIRMANTE = 'select id, estado, firmante_id from validaciones where id = $1';
 export const FIRMANTE_Y_ESTADO_DOCUMENTO = `select f.*, d.estado as doc_estado from firmantes f join documentos d on d.id = f.documento_id where f.id = $1`;
+// aprobación manual desde app-admin: solo si sigue rechazada; conserva los motivos del rechazo y alarga la retención como una aprobada
+export const APROBAR_MANUAL = `update validaciones set estado = 'aprobada', motivos = array_append(motivos, 'aprobacion_manual'),
+     retener_hasta = now() + ($2 || ' days')::interval, actualizado_en = now() where id = $1 and estado = 'rechazada' returning id`;
 export const MARCAR_VALIDADO = `update firmantes set estado = 'validado', intentos_firma = 0, ultimo_error = null where id = $1 and estado = 'pendiente'`;
 export const FIRMANTES_POR_FIRMAR = `select id from firmantes where estado = 'validado' and intentos_firma < $1 order by firmado_en nulls first limit 10`;
 export const REGISTRAR_ERROR_FIRMA = 'update firmantes set intentos_firma = intentos_firma + 1, ultimo_error = $2 where id = $1';
