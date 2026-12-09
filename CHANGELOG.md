@@ -5,6 +5,26 @@ Las versiones vigentes están en [VERSION.md](./VERSION.md).
 
 ---
 
+## [2026-12-09] app-admin: fuentes IBM Plex locales (el build de producción fallaba) — WillyQuispeH
+**Rama:** `fix/app-admin-fuentes-locales`
+**Servicios:** `app-admin` 1.1.0 → 1.1.1
+
+### app-admin — v1.1.1 (PATCH)
+**Fecha:** 2026-12-09
+**Descripción:** El build de producción fallaba al cargar IBM Plex con `next/font/google` (Google ahora entrega URLs que Turbopack no resuelve: "next/font/google queries have exactly one entry"). Se usan archivos de fuentes del repo, igual que en `app`.
+
+Archivos modificados:
+- app
+  - `app-admin/src/app/layout.tsx` [ACTUALIZADO]:
+    - IBM Plex Sans, Sans Condensed y Mono con `next/font/local` en vez de `next/font/google`; mismas variables CSS (`--font-plex-sans`, `--font-plex-cond`, `--font-plex-mono`) y pesos.
+- fonts
+  - `app-admin/src/fonts/ibm-plex-sans-latin-var.woff2`, `app-admin/src/fonts/ibm-plex-mono-latin-400.woff2`, `app-admin/src/fonts/ibm-plex-mono-latin-500.woff2` [NUEVO]:
+    - Los mismos archivos que usa `app`.
+  - `app-admin/src/fonts/ibm-plex-sans-condensed-latin-500.woff2`, `-600.woff2`, `-700.woff2` [NUEVO]:
+    - IBM Plex Sans Condensed, subconjunto latino de Google Fonts.
+
+---
+
 ## [2026-12-09] Captura más ágil, aprobación manual con firma, webhooks del documento y estampa nueva — WillyQuispeH
 **Rama:** `feature/captura-estampa-aprobacion-manual`
 **Servicios:** `api` 1.0.0 → 1.1.0 · `app` 1.0.0 → 1.1.0 · `app-admin` 1.0.0 → 1.1.0 · `api-signature` 1.0.0 → 1.0.1 · `api-webhook` 1.0.0 → 1.0.1
