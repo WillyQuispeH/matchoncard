@@ -20,6 +20,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // yarn dev:red: abrir desde el celular por la IP de la red local (Next bloquea otros orígenes en desarrollo)
   allowedDevOrigins: ['192.168.*.*', '10.*.*.*'],
+  // QR de la estampa: la URL va en mayúsculas (/V/<base32>); la atiende la misma ruta que /v/
+  async rewrites() {
+    return [{ source: '/V/:c', destination: '/v/:c' }];
+  },
   async headers() {
     return [
       { source: '/', headers: [...BASE, REFERRER] },

@@ -23,6 +23,7 @@ export const useValidacion = () => ({
     validacionCrear: s.validacionCrear,
     validacionInforme: s.validacionInforme,
     validacionEvidencia: s.validacionEvidencia,
+    validacionAprobar: s.validacionAprobar,
     validacionBorrar: s.validacionBorrar,
     validacionLimpiarAccion: s.validacionLimpiarAccion,
     validacionCerrar: s.validacionCerrar,

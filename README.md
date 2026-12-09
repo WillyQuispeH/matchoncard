@@ -176,7 +176,7 @@ cd api && yarn install && yarn build
 # Postgres local y el bucket de R2; api/.env ya trae la configuración local
 yarn migrar && yarn cliente:crear portalfirma "Portalfirma" integracion,auditor,dpo
 yarn start
-API_URL=http://127.0.0.1:4561 CLIENTE_ID=portalfirma CLIENTE_SECRETO=… WEBHOOK_SECRETO=… ZIP=prueba.zip yarn test:e2e
+API_URL=http://127.0.0.1:4761 CLIENTE_ID=portalfirma CLIENTE_SECRETO=… WEBHOOK_SECRETO=… ZIP=prueba.zip yarn test:e2e
 ```
 
 La prueba de punta a punta (22 verificaciones) recorre todo el ciclo:

@@ -1,0 +1,146 @@
+# CHANGELOG
+
+Historial de cambios por aplicación y servicio. Versionado semántico (MAJOR.MINOR.PATCH) independiente por servicio.
+Las versiones vigentes están en [VERSION.md](./VERSION.md).
+
+---
+
+## [2026-12-09] Captura más ágil, aprobación manual con firma, webhooks del documento y estampa nueva — WillyQuispeH
+**Rama:** `feature/captura-estampa-aprobacion-manual`
+**Servicios:** `api` 1.0.0 → 1.1.0 · `app` 1.0.0 → 1.1.0 · `app-admin` 1.0.0 → 1.1.0 · `api-signature` 1.0.0 → 1.0.1 · `api-webhook` 1.0.0 → 1.0.1
+
+### api — v1.1.0 (MINOR)
+**Fecha:** 2026-12-09
+**Descripción:** Aprobación manual de una validación rechazada que sigue el flujo normal de firma, webhooks en el detalle del documento, URL corta del QR y recuadro de firma por defecto de 150×60.
+
+Archivos modificados:
+- controllers
+  - `api/src/controllers/adminValidaciones.ts` [ACTUALIZADO]:
+    - Nuevo endpoint `POST /admin/api/validaciones/:id/aprobar` (cuerpo `{ motivo }`): aprueba a mano una validación rechazada y sigue el flujo normal (se estampa la firma del documento).
+    - `GET /admin/api/validaciones/:id` agrega `aprobacion_manual: { permitida, motivo }` para que app-admin muestre u oculte el botón y diga por qué no se puede.
+  - `api/src/controllers/adminDocumentos.ts` [ACTUALIZADO]:
+    - `GET /admin/api/documentos/:id` agrega `url_confirmacion`, `url_retorno` y `webhooks` (avisos del documento y de las validaciones de sus firmantes).
+- models
+  - `api/src/models/documentos.ts` [ACTUALIZADO]:
+    - `motivoNoAprobable(v)`: solo permite aprobar si la validación está `rechazada`, es de un firmante, la cédula es del firmante (sin `run_distinto`), la evidencia está íntegra (`integridad = ok`), es la validación vigente del firmante y el firmante y el documento siguen `pendiente`.
+    - `aprobarManual(...)`: pasa la validación a `aprobada` (agrega el motivo `aprobacion_manual` y conserva los del rechazo), alarga la retención como una aprobada, audita `validacion.aprobada_manual` (usuario, motivo, estado y motivos anteriores), encola `validacion.finalizada` y llama a `alFinalizarValidacion` (marca al firmante y lanza la firma).
+  - `api/src/models/adminWebhooks.ts` [ACTUALIZADO]:
+    - `deDocumento(clienteId, documentoId)`: URL de confirmación, URL de retorno y los últimos 100 webhooks del documento con su estado.
+  - `api/src/models/firmaPublica.ts` [ACTUALIZADO]:
+    - `urlVerificacion` genera la URL corta del QR en mayúsculas: `<PUBLIC_URL>/V/<id en base32, 26 caracteres>`. En modo alfanumérico el QR queda en 29×29 módulos con corrección M (la que permite el ícono al centro).
+- queries
+  - `api/src/queries/documentos.ts` [ACTUALIZADO]:
+    - `APROBAR_MANUAL`: actualiza solo si la validación sigue `rechazada` (evita carreras).
+  - `api/src/queries/admin.ts` [ACTUALIZADO]:
+    - `WEBHOOKS_DE_DOCUMENTO` y `URLS_DE_DOCUMENTO`, acotadas al cliente.
+- schemas
+  - `api/src/schemas/validaciones.ts` [ACTUALIZADO]:
+    - `AprobarManualDto` (`motivo` de 5 a 300 caracteres, igual que los demás diálogos con motivo).
+- data
+  - `api/src/data/documentos.ts` [ACTUALIZADO]:
+    - Recuadro de firma por defecto: `ANCHO = 150`, `ALTO = 60` (antes 200×70).
+- config / scripts (solo desarrollo)
+  - `api/src/utils/config.ts` [ACTUALIZADO]:
+    - Valores por defecto locales a los puertos 47xx (`PORT` 4760, `PUBLIC_URL` `http://127.0.0.1:4761`). En producción vienen del Dockerfile y `.env.production`.
+  - `api/src/scripts/prueba-e2e.ts` [ACTUALIZADO]:
+    - Puertos de desarrollo 4761 y receptor 4755.
+  - `api/src/scripts/prueba-documentos.ts` [ACTUALIZADO]:
+    - Puertos de desarrollo 4761 y receptor 4756.
+
+### app — v1.1.0 (MINOR)
+**Fecha:** 2026-12-09
+**Descripción:** Captura de la cédula más ágil y confiable, anuncios claros por voz en cada cambio de paso, URL corta del QR y fuentes locales.
+
+Archivos modificados:
+- legacy (página de captura)
+  - `app/legacy/validacion_3_pasos.html` [ACTUALIZADO]:
+    - Frente de la cédula (`FRONT`): 2 chequeos seguidos (antes 4), 60 % de la mejor nitidez (antes 88 %), ráfaga aceptada desde el 60 %, pausa inicial de 1,5 s (antes 2,5 s) y la foto del titular se da por vista 2,5 s (un parpadeo del detector ya no reinicia el conteo).
+    - Reverso (`BACK`): 2 chequeos, 60 % de enfoque, 0,8 s tras el giro (antes 1,5 s) y sin tiempo mínimo por fase (antes 2,5 s).
+    - Detección de la foto del titular (`cardPresence`): solo la mitad izquierda del marco, al doble de resolución y con más contraste, umbral 0,30. Antes la cara de la cédula quedaba de ~50 px y no se detectaba en fotos claras.
+    - Enfoque: se pide enfocar al centro al empezar el frente y el reverso, y `autoRefocus` también actúa cuando no se ven los bordes de la cédula (antes había que apuntar a otro lado y volver). Reenfoque a los 1,5 s y cada 2,5 s.
+    - Anuncios de cambio de paso (`anunciar`, `sayPaso`, `uxPaso`): cortan lo que se esté diciendo, suena un acorde de tres notas, vibra dos veces y dicen «Listo, …. Ahora, …: …» en cada transición (frente → firma → reverso → huella de la cédula → pulgar → rostro → firma → resultado). Los mensajes normales esperan a que termine (`UX.holdUntil`).
+    - El aviso final «Tu validación fue enviada» ahora se escucha (antes `voice()` lo descartaba fuera de la cámara).
+    - Firma con el dedo: 2 firmas en vez de 3 (`SIG_N = 2`, texto del consentimiento actualizado) y área de firma más grande.
+    - Firma de la cédula (acercamiento): se toma con el primer cuadro bueno en vez de esperar varios seguidos.
+    - Miniaturas de la tira del paso «Tú» con la misma altura.
+- routes
+  - `app/src/app/v/[c]/route.ts` [NUEVO]:
+    - URL corta del QR de la estampa: acepta el id en base32 (26 caracteres) o base64url (22) y redirige (308, relativa) a `/verificar/<id>`.
+- config
+  - `app/next.config.ts` [ACTUALIZADO]:
+    - `rewrites`: `/V/:c` → `/v/:c` (el QR va en mayúsculas).
+  - `app/src/app/layout.tsx` [ACTUALIZADO]:
+    - IBM Plex Sans y Mono con `next/font/local` en vez de `next/font/google` (en `next dev --turbopack` las URLs de Google no se resolvían).
+  - `app/src/fonts/ibm-plex-sans-latin-var.woff2`, `app/src/fonts/ibm-plex-mono-latin-400.woff2`, `app/src/fonts/ibm-plex-mono-latin-500.woff2` [NUEVO]:
+    - Subconjunto latino de IBM Plex servido desde el mismo origen.
+  - `app/src/utils/config.ts` [ACTUALIZADO]:
+    - `API_INTERNAL_URL` por defecto `http://127.0.0.1:4760` (desarrollo).
+  - `app/package.json` [ACTUALIZADO]:
+    - `dev` y `dev:red` en el puerto 4761.
+- components
+  - `app/src/components/functional/Integracion/Documentacion.tsx` [ACTUALIZADO]:
+    - Recuadro de firma por defecto documentado como 150×60.
+- scripts
+  - `app/scripts/generar-postman.js` [ACTUALIZADO]:
+    - La colección de desarrollo apunta a `localhost:4760` y `localhost:4761`.
+
+### app-admin — v1.1.0 (MINOR)
+**Fecha:** 2026-12-09
+**Descripción:** Botón «Validar y firmar» para validaciones rechazadas y sección de webhooks en el detalle del documento.
+
+Archivos modificados:
+- components
+  - `app-admin/src/components/functional/Validaciones/DetalleValidacion.tsx` [ACTUALIZADO]:
+    - Botón «Validar y firmar» (solo si `aprobacion_manual.permitida`): diálogo que muestra por qué se rechazó y pide el motivo; si no se puede, se indica el motivo.
+  - `app-admin/src/components/functional/Documentos/DetalleDocumento.tsx` [ACTUALIZADO]:
+    - Sección «Webhooks»: a qué URL se avisa, la URL de retorno del firmante y cada aviso enviado (evento, URL, estado, intentos, último error).
+- store
+  - `app-admin/src/store/services/validacion.service.ts` [ACTUALIZADO]:
+    - `aprobar(id, motivo)` → `POST /validaciones/:id/aprobar`.
+  - `app-admin/src/store/zustand/validacion.store.ts` [ACTUALIZADO]:
+    - Acción `validacionAprobar`: aprueba y recarga el detalle y la lista.
+  - `app-admin/src/store/hooks/useValidacion.hook.ts` [ACTUALIZADO]:
+    - Expone `validacionAprobar`.
+  - `app-admin/src/store/interfaces/validacion.interface.ts` [ACTUALIZADO]:
+    - `IValidacionDetalle.aprobacion_manual`.
+  - `app-admin/src/store/interfaces/documento.interface.ts` [ACTUALIZADO]:
+    - `IDocumento.url_confirmacion`, `url_retorno` y `webhooks` (opcionales).
+- utils
+  - `app-admin/src/utils/textos.ts` [ACTUALIZADO]:
+    - Motivo `aprobacion_manual` («Aprobada manualmente por un operador») y recuadro por defecto `CAJA` 150×60.
+  - `app-admin/src/utils/config.ts` [ACTUALIZADO]:
+    - `API_INTERNAL_URL` por defecto `http://127.0.0.1:4760` (desarrollo).
+- config
+  - `app-admin/package.json` [ACTUALIZADO]:
+    - `dev` y `dev:red` en el puerto 4764.
+
+### api-signature — v1.0.1 (PATCH)
+**Fecha:** 2026-12-09
+**Descripción:** Estampa rediseñada: 150×60, fondo blanco sin borde, contenido abajo a la izquierda, nombre en mayúsculas en dos líneas y QR más simple con el ícono al centro.
+
+Archivos modificados:
+- firmador
+  - `api-signature/firmador.py` [ACTUALIZADO]:
+    - `PROPORCION_ESTAMPA = 150 / 60` (antes 2,8): el campo de firma se ensancha a esa proporción.
+    - Fondo blanco y sin borde; texto y QR apoyados abajo (`_bloque_texto(..., abajo=True)`), margen izquierdo mínimo.
+    - Nombre en mayúsculas y en dos líneas (`_lineas_nombre`: nombres arriba, los dos apellidos abajo), del mismo tamaño, en seminegrita (`'semi'` con `_trazo`).
+    - Se quita la línea «ID … · /verificar».
+    - `_qr`: corrección M y el isotipo de MatchOnCard al centro (`QR_LOGO = 7` módulos, ~6 % del código).
+  - `api-signature/nodemon.json` [ACTUALIZADO]:
+    - uvicorn de desarrollo en el puerto 4763.
+
+### api-webhook — v1.0.1 (PATCH)
+**Fecha:** 2026-12-09
+**Descripción:** Puerto de desarrollo por defecto 4762.
+
+Archivos modificados:
+- config
+  - `api-webhook/src/utils/config.ts` [ACTUALIZADO]:
+    - `PORT` por defecto 4762 (en producción lo fija el Dockerfile).
+
+### Repositorio / infraestructura (sin versión)
+- `start-dev.ps1` [ACTUALIZADO]: Puertos de desarrollo 4760–4764 y `PUBLIC_URL` `https://<ip>:4761`.
+- `DESARROLLO.md` [ACTUALIZADO]: Sección de desarrollo local y red local con los puertos 47xx (incluida la regla del firewall con 4761 y 4764).
+- `README.md` [ACTUALIZADO]: Comando de `test:e2e` con `API_URL=http://127.0.0.1:4761`.
+
+---

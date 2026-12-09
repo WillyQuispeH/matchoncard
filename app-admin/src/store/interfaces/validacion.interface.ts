@@ -54,6 +54,8 @@ export interface IValidacionDetalle extends IValidacion {
   tiene_evidencia: boolean;
   historial: IHistorial[];
   informes: IInforme[];
+  // aprobación manual: permitida solo en rechazadas de un firmante que cumplen las condiciones (motivo = por qué no)
+  aprobacion_manual?: { permitida: boolean; motivo: string | null };
 }
 
 export interface IListaValidaciones {

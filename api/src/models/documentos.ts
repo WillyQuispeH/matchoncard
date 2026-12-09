@@ -8,6 +8,7 @@ import { FirmadorClient } from '../utils/firmador';
 import { formatoRut } from '../utils/archivos';
 import { ClienteAuth } from '../interfaces/auth';
 import { HABILITAN_FIRMA } from '../data/estados';
+import { config } from '../utils/config';
 import { ALTO, ANCHO, MAX_INTENTOS_FIRMA, MAX_PDF } from '../data/documentos';
 import { CrearDocumentoDto } from '../schemas/documentos';
 import * as Q from '../queries/documentos';
@@ -192,6 +193,35 @@ export class DocumentosService implements OnModuleInit {
       await this.audit.registrar('documento.validacion_fallida', 'sistema', v.id, null, { documento_id: f.documento_id, firmante_id: f.id, estado: v.estado });
       await this.webhooks.encolarDocumento(f.documento_id, 'documento.validacion_fallida', { firmante_id: f.id, orden: f.orden, validacion_id: v.id, validacion_estado: v.estado });
     }
+  }
+
+  // ------------------------------------------------------------------ aprobación manual (app-admin)
+  // Una validación rechazada de un firmante puede aprobarse a mano y seguir el flujo normal de firma.
+  // No se permite si la cédula no es la del firmante (run_distinto) ni si la evidencia no está íntegra.
+  async motivoNoAprobable(v: any): Promise<string | null> {
+    if (v.estado !== 'rechazada') return 'Solo se puede aprobar una validación rechazada';
+    if (!v.firmante_id) return 'La validación no es de un documento';
+    if ((v.motivos || []).includes('run_distinto')) return 'La cédula no corresponde al firmante (RUN distinto)';
+    if (v.integridad !== 'ok') return 'La evidencia no está íntegra';
+    const f = await this.db.uno(Q.FIRMANTE_Y_ESTADO_DOCUMENTO, [v.firmante_id]);
+    if (!f || f.validacion_id !== v.id) return 'Ya no es la validación vigente del firmante';
+    if (f.estado !== 'pendiente' || f.doc_estado !== 'pendiente') return 'El documento o el firmante ya no están pendientes';
+    return null;
+  }
+
+  async aprobarManual(cliente: ClienteAuth, id: string, motivo: string, ip: string, actor: string) {
+    const v = await this.validaciones.fila(cliente, id);
+    const no = await this.motivoNoAprobable(v);
+    if (no) throw new ConflictException(no);
+    const ok = await this.db.uno(Q.APROBAR_MANUAL, [v.id, String(config.retencion.diasAprobada)]);
+    if (!ok) throw new ConflictException('La validación cambió mientras tanto; recarga la página');
+    const f = await this.db.uno(Q.FIRMANTE_Y_ESTADO_DOCUMENTO, [v.firmante_id]);
+    await this.audit.registrar('validacion.aprobada_manual', actor, v.id, ip, {
+      motivo, estado_anterior: v.estado, motivos_anteriores: v.motivos, documento_id: f?.documento_id, firmante_id: v.firmante_id,
+    });
+    await this.webhooks.encolar(v.id, 'validacion.finalizada');
+    await this.alFinalizarValidacion(v.id);   // mismo camino que el teléfono: marca al firmante y lanza la firma
+    return { validacion_id: v.id, estado: 'aprobada', documento_id: f?.documento_id ?? null };
   }
 
   @Interval(20_000)

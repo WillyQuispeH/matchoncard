@@ -300,7 +300,7 @@ export function Documentacion() {
               { nombre: 'nombre', tipo: 'string 1–200', req: true, desc: 'Nombre del documento. Aparece en la estampa y en la página de captura.' },
               { nombre: 'pdf', tipo: 'base64', req: true, desc: 'El PDF en base64. Máximo 25 MB.' },
               { nombre: 'firmantes', tipo: 'array 1–20', req: true, desc: <>Cada uno con <C>rut</C>, <C>nombre</C> y <C>ubicaciones</C> (1 a 50). El orden del arreglo es el orden de firma.</> },
-              { nombre: 'firmantes[].ubicaciones[]', tipo: 'object', req: true, desc: <><C>pagina</C> (desde 1), <C>x</C>, <C>y</C> en puntos PDF desde la esquina <strong>superior izquierda</strong>; <C>ancho</C> (90–600, por defecto 200) y <C>alto</C> (36–300, por defecto 70). Los recuadros no pueden superponerse.</> },
+              { nombre: 'firmantes[].ubicaciones[]', tipo: 'object', req: true, desc: <><C>pagina</C> (desde 1), <C>x</C>, <C>y</C> en puntos PDF desde la esquina <strong>superior izquierda</strong>; <C>ancho</C> (90–600, por defecto 150) y <C>alto</C> (36–300, por defecto 60). Los recuadros no pueden superponerse.</> },
               { nombre: 'orden', tipo: 'libre | secuencial', desc: 'Por defecto libre.' },
               { nombre: 'referencia', tipo: 'string ≤ 120', desc: 'Tu identificador interno.' },
               { nombre: 'url_confirmacion', tipo: 'url https', desc: 'Webhook entre servidores: recibe los eventos del documento y de las validaciones de sus firmantes.' },

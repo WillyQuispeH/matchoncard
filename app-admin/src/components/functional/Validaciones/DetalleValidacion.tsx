@@ -27,7 +27,7 @@ const Linea = ({ cuando, children }: { cuando: string; children: React.ReactNode
 );
 
 export function DetalleValidacion({ id, alCerrar }: { id: string; alCerrar: () => void }) {
-  const { detalle: v, operacion, estadoDetalle, estadoOperacion, estadoAccion, errorAccion, validacionDetalle, validacionInforme, validacionEvidencia, validacionBorrar } = useValidacion();
+  const { detalle: v, operacion, estadoDetalle, estadoOperacion, estadoAccion, errorAccion, validacionDetalle, validacionInforme, validacionEvidencia, validacionAprobar, validacionBorrar } = useValidacion();
   const { panelDialogo, panelAviso } = usePanel();
   useEffect(() => { void validacionDetalle(id); }, [id, validacionDetalle]);
 
@@ -47,6 +47,12 @@ export function DetalleValidacion({ id, alCerrar }: { id: string; alCerrar: () =
       if (!blob) return errorAccion() || 'No se pudo descargar la evidencia.';
       descargar(blob, `evidencia-${id}.zip`); panelAviso('Evidencia descargada'); return null;
     },
+  });
+  // rechazada de un firmante: se aprueba a mano y sigue el flujo normal (se estampa la firma en el documento)
+  const pedirAprobacion = () => panelDialogo({
+    tipo: 'motivo', titulo: 'Validar y firmar', accion: 'Validar y firmar',
+    texto: `La validación pasa a aprobada y se firma el documento como en el flujo normal. Rechazada por: ${v.motivos.map((m) => MOTIVOS[m] || m).join('; ') || '—'}. Queda registrado con tu usuario y el motivo.`,
+    alConfirmar: async (motivo) => ((await validacionAprobar(id, motivo)) ? (panelAviso('Validación aprobada: se está firmando el documento'), null) : errorAccion() || 'No se pudo aprobar.'),
   });
   const pedirBorrado = () => panelDialogo({
     tipo: 'motivo', titulo: 'Borrar datos de esta validación', peligro: true, accion: 'Borrar definitivamente',
@@ -124,9 +130,13 @@ export function DetalleValidacion({ id, alCerrar }: { id: string; alCerrar: () =
         <Button variante="primary" disabled={!v.tiene_evidencia || estadoAccion.onLoading} onClick={emitirInforme}>
           {estadoAccion.onLoading ? 'Procesando…' : 'Emitir informe'}
         </Button>
+        {v.aprobacion_manual?.permitida && <Button variante="primary" disabled={estadoAccion.onLoading} onClick={pedirAprobacion}>Validar y firmar</Button>}
         <Button disabled={!v.tiene_evidencia} onClick={pedirEvidencia}>Descargar evidencia</Button>
         {v.estado !== 'borrada' && <Button variante="danger" onClick={pedirBorrado}>Borrar datos</Button>}
       </div>
+      {v.aprobacion_manual && !v.aprobacion_manual.permitida && v.aprobacion_manual.motivo && (
+        <p className="text-[13px] text-ink-3">No se puede validar y firmar: {v.aprobacion_manual.motivo}.</p>
+      )}
       <ErrorMessage mensaje={estadoAccion.error} />
 
       <Section titulo="Historial">

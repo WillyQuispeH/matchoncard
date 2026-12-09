@@ -1,3 +1,4 @@
+import type { IWebhook } from './webhook.interface';
 // Coordenadas en puntos PDF (1/72"), página desde 1, origen arriba-izquierda
 export interface IUbicacion {
   pagina: number;
@@ -34,6 +35,10 @@ export interface IDocumento {
   completado_en: string | null;
   motivo_cancelacion: string | null;
   firmantes: IFirmante[];
+  // solo en el detalle de app-admin: a dónde se avisa y los avisos enviados (del documento y de sus firmantes)
+  url_confirmacion?: string | null;
+  url_retorno?: string | null;
+  webhooks?: IWebhook[];
 }
 
 export interface IDocumentoFila {

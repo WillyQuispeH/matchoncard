@@ -3,18 +3,19 @@ import type { Response } from 'express';
 import { AdminGuard } from '../middlewares/adminAuth';
 import { Admin, ClienteId, Ip } from '../middlewares/decorators';
 import { AdminSesion } from '../interfaces/auth';
-import { CrearValidacionDto, MotivoDto } from '../schemas/validaciones';
+import { AprobarManualDto, CrearValidacionDto, MotivoDto } from '../schemas/validaciones';
 import { ListaDto } from '../schemas/admin';
 import { ValidacionesService } from '../models/validaciones';
 import { PanelService } from '../models/panel';
 import { OperacionService } from '../models/operacion';
 import { InformeService } from '../models/informe';
+import { DocumentosService } from '../models/documentos';
 
 // Validaciones del cliente elegido en app-admin (cabecera X-Cliente)
 @Controller('admin/api')
 @UseGuards(AdminGuard)
 export class AdminValidacionesController {
-  constructor(private panel: PanelService, private validaciones: ValidacionesService, private operacion: OperacionService, private informe: InformeService) {}
+  constructor(private panel: PanelService, private validaciones: ValidacionesService, private operacion: OperacionService, private informe: InformeService, private docs: DocumentosService) {}
 
   @Get('resumen')
   async resumen(@ClienteId() cid: string) { return this.panel.resumen(await this.panel.cliente(cid)); }
@@ -29,7 +30,19 @@ export class AdminValidacionesController {
 
   @Get('validaciones/:id')
   async detalle(@ClienteId() cid: string, @Admin() a: AdminSesion, @Param('id') id: string, @Ip() ip: string) {
-    return this.panel.detalle(await this.panel.cliente(cid), id, `admin:${a.usuario}`, ip);
+    const c = await this.panel.cliente(cid);
+    const d = await this.panel.detalle(c, id, `admin:${a.usuario}`, ip);
+    // aprobación manual: se ofrece solo a las rechazadas de un firmante que cumplen las condiciones
+    const fila = await this.validaciones.fila(c, id);
+    const no = fila.estado === 'rechazada' && fila.firmante_id ? await this.docs.motivoNoAprobable(fila) : 'no aplica';
+    return { ...d, aprobacion_manual: { permitida: !no, motivo: no === 'no aplica' ? null : no } };
+  }
+
+  // Aprobación manual de una validación rechazada: sigue el flujo normal (firma del documento). Queda auditada.
+  @Post('validaciones/:id/aprobar')
+  @HttpCode(200)
+  async aprobar(@ClienteId() cid: string, @Admin() a: AdminSesion, @Param('id') id: string, @Body() dto: AprobarManualDto, @Ip() ip: string) {
+    return this.docs.aprobarManual(await this.panel.cliente(cid), id, dto.motivo.trim(), ip, `admin:${a.usuario}`);
   }
 
   @Get('validaciones/:id/evidencia')

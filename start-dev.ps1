@@ -12,7 +12,7 @@
   Antes de levantar:
     - detecta tu IP de la red local y revisa que certs-dev/servidor.crt la incluya (si no, lo regenera;
       la CA se reutiliza y los celulares no necesitan nada nuevo)
-    - deja PUBLIC_URL de api/.env en https://<ip>:4561 (los links de captura salen con ella)
+    - deja PUBLIC_URL de api/.env en https://<ip>:4761 (los links de captura salen con ella)
     - revisa que los puertos esten libres
   Si cambio la IP, el CORS del bucket necesita el origen nuevo: cd api; yarn bucket:configurar
 
@@ -28,7 +28,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $Raiz = $PSScriptRoot
-$Puertos = @{ 'api' = 4560; 'app' = 4561; 'api-webhook' = 4562; 'api-signature' = 4563; 'app-admin' = 4564 }
+$Puertos = @{ 'api' = 4760; 'app' = 4761; 'api-webhook' = 4762; 'api-signature' = 4763; 'app-admin' = 4764 }
 $PuertoTunel = 27992
 $Tunel = '27992:private-a536165-akamai-prod-7313032-default.g2a.akamaidb.net:27992 root@172.233.16.21'
 
@@ -64,7 +64,7 @@ if ($ocupados.Count) {
 }
 
 # ---------------------------------------------------------------- red local: IP, certificado y PUBLIC_URL
-$publica = 'http://127.0.0.1:4561'
+$publica = 'http://127.0.0.1:4761'
 if (-not $SoloLocal) {
   if (-not $Ip) {
     # IPv4 de un adaptador real conectado (descarta loopback, WSL/Hyper-V, Bluetooth y direcciones 169.254)
@@ -93,7 +93,7 @@ if (-not $SoloLocal) {
     & $bash (Join-Path $Raiz 'scripts/certificado-dev.sh') $Ip 2>&1 | Where-Object { $_ -match 'CA nueva|Certificado del' } | ForEach-Object { "  $_" }
     if (-not (Test-Path $crt)) { Write-Host 'No se pudo generar el certificado.' -ForegroundColor Red; exit 1 }
   }
-  $publica = "https://${Ip}:4561"
+  $publica = "https://${Ip}:4761"
 }
 
 $envApi = Join-Path $Raiz 'api\.env'
@@ -143,7 +143,7 @@ Start-Process wt -ArgumentList $argumentos
 $web = if ($SoloLocal) { 'http://localhost' } else { "https://$Ip" }
 Write-Host ''
 Write-Host 'Listo. Cuando terminen de compilar:' -ForegroundColor Green
-Write-Host "  app        $web`:4561   (demo: $web`:4561/demo)"
-Write-Host "  app-admin  $web`:4564"
-Write-Host "  api        http://127.0.0.1:4560/health"
+Write-Host "  app        $web`:4761   (demo: $web`:4761/demo)"
+Write-Host "  app-admin  $web`:4764"
+Write-Host "  api        http://127.0.0.1:4760/health"
 Write-Host 'Para cerrar todo: .\start-dev.ps1 -Detener'

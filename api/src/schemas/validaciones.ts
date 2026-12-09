@@ -16,3 +16,7 @@ export class CrearValidacionDto {
 export class MotivoDto {
   @IsString() @Length(5, 300) motivo: string;
 }
+
+export class AprobarManualDto {
+  @IsString() @Length(5, 300) motivo: string;
+}

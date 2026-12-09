@@ -7,12 +7,13 @@ import { nombreArchivo } from '../utils/archivos';
 import { CancelarDto, CrearDocumentoDto } from '../schemas/documentos';
 import { DocumentosService } from '../models/documentos';
 import { PanelService } from '../models/panel';
+import { AdminWebhooksService } from '../models/adminWebhooks';
 
 // Documentos del cliente elegido en app-admin (cabecera X-Cliente)
 @Controller('admin/api/documentos')
 @UseGuards(AdminGuard)
 export class AdminDocumentosController {
-  constructor(private panel: PanelService, private docs: DocumentosService) {}
+  constructor(private panel: PanelService, private docs: DocumentosService, private webhooks: AdminWebhooksService) {}
 
   @Get()
   async listar(@ClienteId() cid: string) { return this.docs.listar(await this.panel.cliente(cid)); }
@@ -23,7 +24,11 @@ export class AdminDocumentosController {
   }
 
   @Get(':id')
-  async detalle(@ClienteId() cid: string, @Param('id') id: string) { return this.docs.vista(await this.panel.cliente(cid), id); }
+  async detalle(@ClienteId() cid: string, @Param('id') id: string) {
+    const c = await this.panel.cliente(cid);
+    const doc = await this.docs.vista(c, id);
+    return { ...doc, ...(await this.webhooks.deDocumento(c.id, id)) };
+  }
 
   @Get(':id/pdf')
   @Header('Cache-Control', 'no-store')
