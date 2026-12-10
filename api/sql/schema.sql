@@ -180,3 +180,40 @@ alter table admins add column if not exists rol text not null default 'superadmi
 alter table webhooks add column if not exists descartado_en timestamptz;
 alter table webhooks add column if not exists descartado_por text;
 create index if not exists auditoria_en_idx on auditoria (en desc);
+
+-- ===================== Telemetría de la captura =====================
+-- Pasos que hace cada persona en /demo, el laboratorio y los links de firma (public/captura/telemetria.js en "app").
+-- Sin imágenes, RUN ni nombres: solo pasos, tiempos, intentos, resultados y dispositivo. Se borra a los 180 días.
+create table if not exists telemetria_sesiones (
+  id                uuid primary key,                  -- lo genera el teléfono al abrir la página
+  visitante         uuid,                              -- mismo navegador en varias sesiones (localStorage)
+  modo              text not null,                     -- demo | laboratorio | firma
+  validacion_id     uuid,                              -- solo firma: sale de la sesión de captura verificada
+  ip_hash           text,                              -- HMAC de la IP (no se guarda la IP)
+  dispositivo       jsonb,
+  tipo_dispositivo  text,                              -- movil | tablet | escritorio
+  so                text,
+  navegador         text,
+  modelo            text,
+  iniciada_en       timestamptz not null default now(),
+  ultima_en         timestamptz not null default now(),
+  ultimo_paso       text,
+  resultado         text,                              -- ok | warn | bad (resultado global en el teléfono)
+  enviada           boolean not null default false,    -- firma: la evidencia llegó al servidor
+  errores           int not null default 0,
+  eventos           int not null default 0
+);
+create index if not exists telemetria_sesiones_inicio_idx on telemetria_sesiones (iniciada_en desc);
+create index if not exists telemetria_sesiones_validacion_idx on telemetria_sesiones (validacion_id) where validacion_id is not null;
+
+create table if not exists telemetria_eventos (
+  id         bigserial primary key,
+  sesion_id  uuid not null references telemetria_sesiones(id) on delete cascade,
+  en         timestamptz not null,
+  t_ms       int,                                      -- ms desde que se abrió la página
+  tipo       text not null,
+  paso       text,
+  datos      jsonb
+);
+create index if not exists telemetria_eventos_sesion_idx on telemetria_eventos (sesion_id, id);
+create index if not exists telemetria_eventos_tipo_idx on telemetria_eventos (tipo, en desc);

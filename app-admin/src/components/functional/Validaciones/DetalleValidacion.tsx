@@ -10,6 +10,7 @@ import { fechaCorta, fechaDia, pct } from '@/utils/formato';
 import { ESTADOS, MOTIVOS } from '@/utils/textos';
 import { usePanel } from '@/store/hooks/usePanel.hook';
 import { useValidacion } from '@/store/hooks/useValidacion.hook';
+import { TelemetriaDeValidacion } from '../Telemetria/TelemetriaDeValidacion';
 import { RevisionFactores } from './RevisionFactores';
 
 function Puntaje({ titulo, valor, nota }: { titulo: string; valor: string; nota: string }) {
@@ -138,6 +139,8 @@ export function DetalleValidacion({ id, alCerrar }: { id: string; alCerrar: () =
         <p className="text-[13px] text-ink-3">No se puede validar y firmar: {v.aprobacion_manual.motivo}.</p>
       )}
       <ErrorMessage mensaje={estadoAccion.error} />
+
+      <TelemetriaDeValidacion id={id} />
 
       <Section titulo="Historial">
         <div className="grid gap-2.5 text-[13px]">

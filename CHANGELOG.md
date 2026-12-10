@@ -5,6 +5,80 @@ Las versiones vigentes están en [VERSION.md](./VERSION.md).
 
 ---
 
+## [2026-12-10] Telemetría de la captura (demo, laboratorio y firma) y correo comercial — WillyQuispeH
+**Rama:** `feature/telemetria-captura`
+**Servicios:** `api` 1.1.0 → 1.2.0 · `app` 1.1.0 → 1.2.0 · `app-admin` 1.1.1 → 1.2.0
+
+### app — v1.2.0 (MINOR)
+**Fecha:** 2026-12-10
+**Descripción:** La captura registra cada paso que hace la persona (en `/demo`, `/demo?prueba=1` y `/captura/<token>`) para saber si se logran bien las fotos, en qué dispositivos falla y dónde abandonan. Nunca envía imágenes, RUN, nombres ni la URL con el token. El contacto público pasa a `comercial@matchoncard.cl`.
+
+Archivos modificados:
+- public
+  - `app/public/captura/telemetria.js` [NUEVO]:
+    - `window.MOCTelemetria` (congelado): `evento(tipo, datos)` y `conectarLegacy({ estado, api, perfil })`.
+    - Sesión anónima por página (`sesion_id`) y `visitante` en `localStorage` (`moc.tel.visitante`) para contar intentos del mismo navegador.
+    - Dispositivo al abrir (`sesion_inicio`): tipo móvil/tablet/escritorio, pantalla, DPR, memoria, núcleos, red, idioma, zona horaria y, en Chrome/Android, modelo y versión del sistema (`userAgentData`).
+    - Adaptador legacy: cada 300 ms lee el estado `S` de la página y registra `paso` (con el tiempo en el anterior), `camara` (resolución, fps, linterna, enfoque), `cedula_frente`/`cedula_reverso`/`cedula_huella` (nitidez, intentos, calidad, huella débil), `lectura_cedula` (solo si se leyó el RUN, no el valor), `pulgar_resultado`, `rostro_resultado`, `firma_resultado`, `resultado`, `servidor_conectado`, `envio_ok`, `perfil`, `aviso_error`, `pantalla_final` e `indicacion` (textos de guía, máx. 200).
+    - Por DOM: consentimiento, botones con id, fotos de respaldo; además `pagina_oculta`/`pagina_visible`, `salida`, `error_js` y `error_promesa`.
+    - Envío por lotes a `POST /v1/telemetria` cada 5 s; al salir de la pestaña con `sendBeacon` (respaldo `fetch` con `keepalive`). Tope de 900 eventos por sesión.
+    - En los links de firma envía la sesión de captura para que la API asocie la validación.
+- legacy
+  - `app/legacy/validacion_3_pasos.html` [ACTUALIZADO]:
+    - Solo 3 líneas: carga `/captura/telemetria.js` y llama `MOCTelemetria.conectarLegacy(...)` (solo lectura). La lógica queda fuera para no seguir haciendo crecer la página antes de pasarla a componentes.
+- components
+  - `app/src/components/functional/Integracion/Documentacion.tsx`, `app/src/components/layout/SiteFooter.tsx` [ACTUALIZADO]:
+    - Correo de contacto `jgomez@portalfirma.cl` → `comercial@matchoncard.cl`.
+
+### api — v1.2.0 (MINOR)
+**Fecha:** 2026-12-10
+**Descripción:** Recepción y consulta de la telemetría de la captura, con borrado automático a los 180 días.
+
+Archivos modificados:
+- migrations
+  - `api/sql/schema.sql` [ACTUALIZADO]:
+    - Tablas `telemetria_sesiones` (modo, validación, dispositivo, sistema, navegador, modelo, último paso, resultado, enviada, errores, `ip_hash`) y `telemetria_eventos` (tipo, paso, `t_ms`, `datos` jsonb) con sus índices. Requiere `yarn migrar`.
+- controllers
+  - `api/src/controllers/telemetria.ts` [NUEVO]:
+    - `POST /v1/telemetria` público (202, máx. 90 por minuto por IP).
+    - `GET /admin/api/telemetria/resumen`, `/sesiones` y `/sesiones/:id` con `AdminGuard`.
+- models
+  - `api/src/models/telemetria.ts` [NUEVO]:
+    - `TelemetriaService.registrar`: upsert de la sesión + inserción en lote; la hora del teléfono se corrige si se aleja más de un día; `datos` > 4000 caracteres se truncan; tope de 1000 eventos por sesión.
+    - La validación se obtiene verificando el JWT de la sesión de captura (no se confía en un id enviado por el teléfono). La IP se guarda como HMAC.
+    - `leerUa`: sistema operativo, navegador y modelo desde el user-agent.
+    - `resumen`: totales, embudo por paso con tiempo mediano y p90, abandonos por último paso (sin actividad ≥ 45 min), calidad por factor, grupos por tipo/sistema/navegador/modelo/modo, errores frecuentes y sesiones por día.
+    - `purgar` (cron diario 03:40): borra sesiones de más de 180 días.
+  - `api/src/queries/telemetria.ts` [NUEVO]: consultas SQL de registro y del panel.
+- schemas
+  - `api/src/schemas/telemetria.ts` [NUEVO]: `TelemetriaDto` (hasta 50 eventos por lote, `tipo` en minúsculas), `FiltroTelemetriaDto`, `ListaTelemetriaDto`.
+- config
+  - `api/src/data/telemetria.ts` [NUEVO]: modos, tipos de dispositivo, retención, topes y orden de los pasos.
+  - `api/src/app.ts` [ACTUALIZADO]: registra `TelemetriaController`, `AdminTelemetriaController` y `TelemetriaService`.
+
+### app-admin — v1.2.0 (MINOR)
+**Fecha:** 2026-12-10
+**Descripción:** Pantalla Telemetría para ver si las capturas salen bien, por paso y por dispositivo, y la línea de tiempo de cada sesión.
+
+Archivos modificados:
+- pages
+  - `app-admin/src/app/telemetria/page.tsx` [NUEVO].
+- components
+  - `app-admin/src/components/functional/Telemetria/Telemetria.tsx` [NUEVO]:
+    - Filtros (fechas, modo, dispositivo, resultado, id de validación); cifras (sesiones, llegan al resultado, validadas, abandonan, con errores, tiempo mediano); embudo por paso; dónde abandonan; calidad de las capturas; tabla por tipo/sistema/navegador/modelo/modo; errores frecuentes y lista de sesiones.
+    - `?validacion=<id>` filtra y `?sesion=<id>` abre una sesión.
+  - `app-admin/src/components/functional/Telemetria/DetalleSesion.tsx` [NUEVO]: datos de la sesión y del dispositivo, y línea de tiempo de eventos (indicaciones ocultas por defecto).
+  - `app-admin/src/components/functional/Telemetria/TelemetriaDeValidacion.tsx` [NUEVO]: sesiones del link de una validación, con enlace a cada una.
+  - `app-admin/src/components/functional/Telemetria/Barras.tsx` [NUEVO]: barras horizontales de una serie con el número escrito.
+  - `app-admin/src/components/functional/Telemetria/textos.ts` [NUEVO]: nombres de pasos y eventos, y formatos.
+  - `app-admin/src/components/functional/Validaciones/DetalleValidacion.tsx` [ACTUALIZADO]: sección «Pasos en el teléfono».
+  - `app-admin/src/components/functional/Shell/AdminShell.tsx` [ACTUALIZADO]: «Telemetría» en el menú (Operación).
+  - `app-admin/src/components/ui/Badge.tsx` [ACTUALIZADO]: tonos `ok`, `warn` y `bad`.
+- store
+  - `app-admin/src/store/interfaces/telemetria.interface.ts`, `app-admin/src/store/services/telemetria.service.ts`, `app-admin/src/store/zustand/telemetria.store.ts`, `app-admin/src/store/hooks/useTelemetria.hook.ts` [NUEVO].
+
+---
+
 ## [2026-12-09] app-admin: fuentes IBM Plex locales (el build de producción fallaba) — WillyQuispeH
 **Rama:** `fix/app-admin-fuentes-locales`
 **Servicios:** `app-admin` 1.1.0 → 1.1.1

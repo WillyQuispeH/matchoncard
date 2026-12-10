@@ -20,6 +20,7 @@ const MENU: (ItemMenu & { superadmin?: boolean })[] = [
   { seccion: 'Operación', href: '/validaciones', texto: 'Validaciones' },
   { seccion: 'Operación', href: '/documentos', texto: 'Documentos' },
   { seccion: 'Operación', href: '/webhooks', texto: 'Webhooks' },
+  { seccion: 'Operación', href: '/telemetria', texto: 'Telemetría' },
   { seccion: 'Administración', href: '/clientes', texto: 'Clientes', superadmin: true },
   { seccion: 'Administración', href: '/usuarios', texto: 'Usuarios', superadmin: true },
   { seccion: 'Sistema', href: '/auditoria', texto: 'Auditoría' },

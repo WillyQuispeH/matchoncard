@@ -204,7 +204,7 @@ export function Documentacion() {
                 </li>
               ))}
             </ol>
-            <Nota>Para pedir credenciales escribe a <a href="mailto:jgomez@portalfirma.cl" className="text-accent">jgomez@portalfirma.cl</a> con el nombre de tu empresa, la URL de tu webhook y los roles que necesitas.</Nota>
+            <Nota>Para pedir credenciales escribe a <a href="mailto:comercial@matchoncard.cl" className="text-accent">comercial@matchoncard.cl</a> con el nombre de tu empresa, la URL de tu webhook y los roles que necesitas.</Nota>
           </Bloque>
 
           <Bloque id="autenticacion" titulo="Autenticación" codigo={<Codigo titulo="Generar las cabeceras" muestras={E.autenticacion} />}>
@@ -425,7 +425,7 @@ export function Documentacion() {
               ['Tiempo para completar la captura', '40 minutos desde que se abre'],
               ['Conservación de la evidencia', '5 años si quedó aprobada o en revisión; 30 días si fue rechazada'],
             ]} />
-            <Nota>¿Necesitas otros límites o un ambiente de pruebas? Escríbenos a <a href="mailto:jgomez@portalfirma.cl" className="text-accent">jgomez@portalfirma.cl</a>.</Nota>
+            <Nota>¿Necesitas otros límites o un ambiente de pruebas? Escríbenos a <a href="mailto:comercial@matchoncard.cl" className="text-accent">comercial@matchoncard.cl</a>.</Nota>
           </Bloque>
         </main>
       </div>
