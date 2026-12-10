@@ -14,6 +14,7 @@
     if (/\/captura\/[A-Za-z0-9_-]{30,64}\/?$/.test(location.pathname)) document.documentElement.classList.add('real');
   })();
 </script>
+<script src="/captura/telemetria.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
@@ -5410,6 +5411,8 @@
     } finally { API.enviando = false; }
   }
   if (CFG.debug && window.__v3p) Object.assign(window.__v3p, { API, apiSubmit, apiResumen, apiOnResult });
+  // telemetría (archivo aparte: public/captura/telemetria.js): solo lee el estado, no cambia nada
+  try { window.MOCTelemetria?.conectarLegacy({ estado: () => S, api: () => API, perfil: () => PROFILE }); } catch (e) {}
 
   // ───────── navegación ─────────
   function camError(e) {

@@ -27,6 +27,7 @@ import { AdminUsuariosService } from './models/adminUsuarios';
 import { AdminWebhooksService } from './models/adminWebhooks';
 import { AdminAuditoriaService } from './models/adminAuditoria';
 import { AdminEstadoService } from './models/adminEstado';
+import { TelemetriaService } from './models/telemetria';
 // controllers
 import { HealthController } from './controllers/health';
 import { ValidacionesController } from './controllers/validaciones';
@@ -40,6 +41,7 @@ import { AdminClientesController } from './controllers/adminClientes';
 import { AdminUsuariosController } from './controllers/adminUsuarios';
 import { AdminWebhooksController } from './controllers/adminWebhooks';
 import { AdminAuditoriaController } from './controllers/adminAuditoria';
+import { AdminTelemetriaController, TelemetriaController } from './controllers/telemetria';
 
 @Module({
   imports: [
@@ -49,14 +51,14 @@ import { AdminAuditoriaController } from './controllers/adminAuditoria';
   controllers: [
     HealthController, ValidacionesController, CapturaController, DocumentosController, VerificarController,
     AdminSesionController, AdminValidacionesController, AdminDocumentosController, AdminClientesController,
-    AdminUsuariosController, AdminWebhooksController, AdminAuditoriaController,
+    AdminUsuariosController, AdminWebhooksController, AdminAuditoriaController, TelemetriaController, AdminTelemetriaController,
   ],
   providers: [
     DbService, CriptoService, AlmacenService, FirmadorClient, EmisorWebhooksClient,
     ClienteGuard, SesionGuard, AdminGuard, SuperadminGuard,
     AuditoriaService, WebhooksService, ValidacionesService, CapturaService, DocumentosService,
     PanelService, OperacionService, InformeService, FirmaPublicaService, RetencionService,
-    AdminClientesService, AdminUsuariosService, AdminWebhooksService, AdminAuditoriaService, AdminEstadoService,
+    AdminClientesService, AdminUsuariosService, AdminWebhooksService, AdminAuditoriaService, AdminEstadoService, TelemetriaService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
 })
