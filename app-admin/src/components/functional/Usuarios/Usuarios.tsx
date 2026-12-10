@@ -10,7 +10,8 @@ import { useAuth } from '@/store/hooks/useAuth.hook';
 import { usePanel } from '@/store/hooks/usePanel.hook';
 import { useUsuario } from '@/store/hooks/useUsuario.hook';
 import type { IUsuario } from '@/store/interfaces/usuario.interface';
-import { FormUsuario } from './FormUsuario';
+import type { RolAdmin } from '@/store/interfaces/auth.interface';
+import { FormUsuario, ROLES_ADMIN } from './FormUsuario';
 
 const bloqueado = (u: IUsuario) => !!u.bloqueado_hasta && new Date(u.bloqueado_hasta) > new Date();
 
@@ -38,9 +39,11 @@ export function Usuarios() {
       return (
         <div className="flex flex-wrap gap-1.5">
           <Button tamano="sm" onClick={() => setForm({ usuario: u.usuario })}>Cambiar clave</Button>
-          {!yo && <Button tamano="sm" variante="ghost" disabled={estadoAccion.onLoading}
-            onClick={() => void hacer(usuarioActualizar(u.usuario, { rol: u.rol === 'superadmin' ? 'operador' : 'superadmin' }), 'Rol cambiado')}>
-            {u.rol === 'superadmin' ? 'Pasar a operador' : 'Hacer superadmin'}</Button>}
+          {!yo && <select aria-label={`Rol de ${u.usuario}`} value={u.rol} disabled={estadoAccion.onLoading}
+            onChange={(e) => void hacer(usuarioActualizar(u.usuario, { rol: e.target.value as RolAdmin }), 'Rol cambiado')}
+            className="min-h-[34px] rounded-[10px] border border-line-2 bg-sunken px-2 text-[13px] text-ink">
+            {ROLES_ADMIN.map(([r]) => <option key={r} value={r}>{r === 'superadmin' ? 'Superadmin' : r === 'operador' ? 'Operador' : 'Soporte'}</option>)}
+          </select>}
           {bloqueado(u) && <Button tamano="sm" variante="ghost" onClick={() => void hacer(usuarioDesbloquear(u.usuario), 'Usuario desbloqueado')}>Desbloquear</Button>}
           {!yo && <Button tamano="sm" variante={u.activo ? 'danger' : 'default'} disabled={estadoAccion.onLoading}
             onClick={() => void hacer(usuarioActualizar(u.usuario, { activo: !u.activo }), u.activo ? 'Usuario desactivado' : 'Usuario activado')}>

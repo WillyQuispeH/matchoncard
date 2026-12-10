@@ -9,6 +9,7 @@ import { config } from '@/utils/config';
 import type { RolAdmin } from '@/store/interfaces/auth.interface';
 
 export const ROLES_ADMIN: [RolAdmin, string][] = [
+  ['soporte', 'Soporte: buscar, ver, generar links y dejar notas (sin evidencia ni borrar)'],
   ['operador', 'Operador: validaciones, documentos, webhooks y auditoría'],
   ['superadmin', 'Superadmin: además, clientes y usuarios'],
 ];

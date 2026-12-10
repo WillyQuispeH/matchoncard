@@ -1,5 +1,5 @@
 import { Controller, Get, HttpCode, Param, ParseIntPipe, Post, Query, UseGuards } from '@nestjs/common';
-import { AdminGuard } from '../middlewares/adminAuth';
+import { AdminGuard, NoSoporteGuard } from '../middlewares/adminAuth';
 import { Admin, Ip } from '../middlewares/decorators';
 import { AdminSesion } from '../interfaces/auth';
 import { ListaWebhooksDto } from '../schemas/admin';
@@ -22,5 +22,6 @@ export class AdminWebhooksController {
 
   @Post(':id/descartar')
   @HttpCode(200)
+  @UseGuards(NoSoporteGuard)
   descartar(@Admin() a: AdminSesion, @Param('id', ParseIntPipe) id: number, @Ip() ip: string) { return this.svc.descartar(id, `admin:${a.usuario}`, ip); }
 }

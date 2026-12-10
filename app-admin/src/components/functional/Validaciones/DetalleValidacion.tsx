@@ -8,10 +8,20 @@ import { Spinner } from '@/components/ui/Spinner';
 import { descargar } from '@/utils/descargar';
 import { fechaCorta, fechaDia, pct } from '@/utils/formato';
 import { ESTADOS, MOTIVOS } from '@/utils/textos';
+import { armarRecorrido, puedeOperar, resumenValidacion } from '@/utils/soporte';
+import { useAuth } from '@/store/hooks/useAuth.hook';
 import { usePanel } from '@/store/hooks/usePanel.hook';
+import { useSoporte } from '@/store/hooks/useSoporte.hook';
 import { useValidacion } from '@/store/hooks/useValidacion.hook';
-import { TelemetriaDeValidacion } from '../Telemetria/TelemetriaDeValidacion';
+import { ListaWebhooks } from '../Webhooks/ListaWebhooks';
+import { CopiarResumen } from '../Soporte/CopiarResumen';
+import { MotivosExplicados } from '../Soporte/MotivosExplicados';
+import { NotasSoporte } from '../Soporte/NotasSoporte';
+import { Recorrido } from '../Soporte/Recorrido';
 import { RevisionFactores } from './RevisionFactores';
+
+// se puede pedir un link nuevo si la persona no terminó (o si es de un firmante y salió rechazada: se repite por el documento)
+const ADMITE_LINK = ['creada', 'en_captura', 'consentida', 'expirada'];
 
 function Puntaje({ titulo, valor, nota }: { titulo: string; valor: string; nota: string }) {
   return (
@@ -29,13 +39,26 @@ const Linea = ({ cuando, children }: { cuando: string; children: React.ReactNode
 
 export function DetalleValidacion({ id, alCerrar }: { id: string; alCerrar: () => void }) {
   const { detalle: v, operacion, estadoDetalle, estadoOperacion, estadoAccion, errorAccion, validacionDetalle, validacionInforme, validacionEvidencia, validacionAprobar, validacionBorrar } = useValidacion();
-  const { panelDialogo, panelAviso } = usePanel();
+  const { panelDialogo, panelAviso, panelLateral } = usePanel();
+  const { admin } = useAuth();
+  const { recorrido, estadoAccion: estadoSoporte, soporteEnlace, errorAccion: errorSoporte } = useSoporte();
   useEffect(() => { void validacionDetalle(id); }, [id, validacionDetalle]);
 
   if (estadoDetalle.onError) return <ErrorMessage mensaje={estadoDetalle.error} />;
   if (!v || v.validacion_id !== id) return <p className="text-ink-2">Cargando…</p>;
 
   const res = v.resultado || {}, p = v.puntajes;
+  const opera = puedeOperar(admin?.rol);
+  const admiteLink = ADMITE_LINK.includes(v.estado) || (v.estado === 'rechazada' && !!v.documento_id);
+  const resumen = () => resumenValidacion(v, armarRecorrido(v, recorrido?.id === id ? recorrido.sesiones : []));
+  // link nuevo: de un firmante se crea una validación nueva (se abre); si no, se reabre esta misma con otro link
+  const nuevoLink = async () => {
+    const r = await soporteEnlace(id);
+    if (!r) { panelAviso(errorSoporte() || 'No se pudo generar el link.'); return; }
+    panelDialogo({ tipo: 'linkCreado', validacion: r, nombre: v.nombre || undefined });
+    if (r.nueva) panelLateral({ tipo: 'validacion', id: r.validacion_id });
+    else void validacionDetalle(id);
+  };
   const emitirInforme = async () => {
     const r = await validacionInforme(id);
     if (r) { descargar(r.blob, `informe-${r.folio}.pdf`); panelAviso(`Informe ${r.folio} emitido`); }
@@ -72,11 +95,14 @@ export function DetalleValidacion({ id, alCerrar }: { id: string; alCerrar: () =
         <Button variante="ghost" className="ml-auto" aria-label="Cerrar" onClick={alCerrar}>✕</Button>
       </div>
 
-      {v.motivos.length > 0 && (
-        <Section titulo="Observaciones" aviso>
-          <ul className="m-0 pl-[18px] text-ink-2">{v.motivos.map((m) => <li key={m}>{MOTIVOS[m] || m}</li>)}</ul>
-        </Section>
-      )}
+      <div className="flex flex-wrap gap-2">
+        <CopiarResumen texto={resumen} />
+        {admiteLink && <Button tamano="sm" disabled={estadoSoporte.onLoading} onClick={() => void nuevoLink()}>{estadoSoporte.onLoading ? 'Generando…' : 'Link nuevo'}</Button>}
+      </div>
+
+      <MotivosExplicados motivos={v.motivos} />
+
+      <Recorrido v={v} />
 
       {p && (
         <div className="grid grid-cols-3 gap-2.5">
@@ -86,7 +112,7 @@ export function DetalleValidacion({ id, alCerrar }: { id: string; alCerrar: () =
         </div>
       )}
 
-      {v.tiene_evidencia && (
+      {v.tiene_evidencia && opera && (
         <Section titulo="Revisión de los 3 factores">
           {estadoOperacion.onError ? <ErrorMessage mensaje={estadoOperacion.error} />
             : operacion ? <RevisionFactores op={operacion} /> : <Spinner texto="Abriendo la evidencia cifrada…" />}
@@ -127,20 +153,24 @@ export function DetalleValidacion({ id, alCerrar }: { id: string; alCerrar: () =
         </Section>
       )}
 
-      <div className="flex flex-wrap gap-2.5">
+      <Section titulo="Webhooks">
+        <ListaWebhooks webhooks={v.webhooks} urlConfirmacion={v.url_confirmacion} urlRetorno={v.url_retorno} alActualizar={() => validacionDetalle(id)} />
+      </Section>
+
+      <NotasSoporte referencia={{ validacion_id: id }} />
+
+      {opera ? <div className="flex flex-wrap gap-2.5">
         <Button variante="primary" disabled={!v.tiene_evidencia || estadoAccion.onLoading} onClick={emitirInforme}>
           {estadoAccion.onLoading ? 'Procesando…' : 'Emitir informe'}
         </Button>
         {v.aprobacion_manual?.permitida && <Button variante="primary" disabled={estadoAccion.onLoading} onClick={pedirAprobacion}>Validar y firmar</Button>}
         <Button disabled={!v.tiene_evidencia} onClick={pedirEvidencia}>Descargar evidencia</Button>
         {v.estado !== 'borrada' && <Button variante="danger" onClick={pedirBorrado}>Borrar datos</Button>}
-      </div>
-      {v.aprobacion_manual && !v.aprobacion_manual.permitida && v.aprobacion_manual.motivo && (
+      </div> : <p className="text-[13px] text-ink-3">Tu rol (soporte) no permite ver las imágenes, descargar la evidencia, emitir informes, aprobar ni borrar datos.</p>}
+      {opera && v.aprobacion_manual && !v.aprobacion_manual.permitida && v.aprobacion_manual.motivo && (
         <p className="text-[13px] text-ink-3">No se puede validar y firmar: {v.aprobacion_manual.motivo}.</p>
       )}
       <ErrorMessage mensaje={estadoAccion.error} />
-
-      <TelemetriaDeValidacion id={id} />
 
       <Section titulo="Historial">
         <div className="grid gap-2.5 text-[13px]">

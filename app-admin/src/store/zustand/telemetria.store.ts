@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { telemetriaService } from '../services/telemetria.service';
-import type { IDetalleTelemetria, IFiltroTelemetria, IListaTelemetria, IResumenTelemetria, ISesionTelemetria } from '../interfaces/telemetria.interface';
+import type { IDetalleTelemetria, IFiltroTelemetria, IListaTelemetria, IResumenTelemetria } from '../interfaces/telemetria.interface';
 import type { IEstadoCarga } from '../interfaces/response.interface';
 import { INICIAL, ejecutar } from './estado';
 
@@ -13,7 +13,6 @@ interface TelemetriaState {
   resumen: IResumenTelemetria | null;
   lista: IListaTelemetria | null;
   detalle: IDetalleTelemetria | null;
-  deValidacion: { id: string; filas: ISesionTelemetria[] } | null;
   estadoResumen: IEstadoCarga;
   estadoLista: IEstadoCarga;
   estadoDetalle: IEstadoCarga;
@@ -22,7 +21,6 @@ interface TelemetriaState {
   telemetriaPagina: (pagina: number) => Promise<void>;
   telemetriaLimpiar: () => Promise<void>;
   telemetriaDetalle: (id: string) => Promise<void>;
-  telemetriaDeValidacion: (validacionId: string) => Promise<void>;
 }
 
 export const useTelemetriaStore = create<TelemetriaState>((set, get) => ({
@@ -30,7 +28,6 @@ export const useTelemetriaStore = create<TelemetriaState>((set, get) => ({
   resumen: null,
   lista: null,
   detalle: null,
-  deValidacion: null,
   estadoResumen: INICIAL,
   estadoLista: INICIAL,
   estadoDetalle: INICIAL,
@@ -53,11 +50,5 @@ export const useTelemetriaStore = create<TelemetriaState>((set, get) => ({
     set({ detalle: null });
     const r = await ejecutar<TelemetriaState, IDetalleTelemetria>(set, 'estadoDetalle', async () => (await telemetriaService.detalle(id)).data);
     if (r) set({ detalle: r });
-  },
-  telemetriaDeValidacion: async (validacionId) => {
-    try {
-      const r = (await telemetriaService.listar({ validacion_id: validacionId, pagina: 1 })).data;
-      set({ deValidacion: { id: validacionId, filas: r.filas } });
-    } catch { set({ deValidacion: { id: validacionId, filas: [] } }); }   // es un dato de apoyo: si falla, no se muestra
   },
 }));

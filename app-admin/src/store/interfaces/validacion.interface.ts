@@ -1,3 +1,5 @@
+import type { IWebhook } from './webhook.interface';
+
 export interface IPuntajes {
   huella: number | null;
   rostro: number | null;
@@ -56,6 +58,10 @@ export interface IValidacionDetalle extends IValidacion {
   informes: IInforme[];
   // aprobación manual: permitida solo en rechazadas de un firmante que cumplen las condiciones (motivo = por qué no)
   aprobacion_manual?: { permitida: boolean; motivo: string | null };
+  // a qué URL se avisa y qué avisos (webhooks) se han enviado de esta validación
+  url_confirmacion?: string | null;
+  url_retorno?: string | null;
+  webhooks?: IWebhook[];
 }
 
 export interface IListaValidaciones {

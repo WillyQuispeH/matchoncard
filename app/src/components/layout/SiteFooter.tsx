@@ -4,7 +4,7 @@ export function SiteFooter() {
       <div className="mx-auto max-w-[1120px] px-6 max-[560px]:px-4">
         <div className="flex flex-wrap justify-between gap-x-8 gap-y-4">
           <span>© {new Date().getFullYear()} MatchOnCard</span>
-          <span>Contacto: <a href="mailto:comercial@matchoncard.cl" className="text-inherit">comercial@matchoncard.cl</a></span>
+          <span>Contacto: <a href="mailto:contacto@matchoncard.cl" className="text-inherit">contacto@matchoncard.cl</a></span>
         </div>
         <p className="mt-[18px] max-w-[80ch] leading-[1.55]">
           Servicio en etapa piloto. El resultado es una validación de apoyo para firma electrónica simple (Ley 19.799) y no reemplaza a la firma electrónica

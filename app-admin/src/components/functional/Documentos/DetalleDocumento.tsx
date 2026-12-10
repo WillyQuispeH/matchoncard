@@ -6,14 +6,20 @@ import { ErrorMessage } from '@/components/ui/ErrorMessage';
 import { DataList, Section } from '@/components/ui/Section';
 import { descargar } from '@/utils/descargar';
 import { fechaCorta } from '@/utils/formato';
-import { COLORES, ESTADOS, TONO_WEBHOOK } from '@/utils/textos';
+import { COLORES, ESTADOS } from '@/utils/textos';
+import { puedeOperar, resumenDocumento } from '@/utils/soporte';
+import { useAuth } from '@/store/hooks/useAuth.hook';
 import { useDocumento } from '@/store/hooks/useDocumento.hook';
 import { usePanel } from '@/store/hooks/usePanel.hook';
 import type { IFirmante } from '@/store/interfaces/documento.interface';
+import { ListaWebhooks } from '../Webhooks/ListaWebhooks';
+import { CopiarResumen } from '../Soporte/CopiarResumen';
+import { NotasSoporte } from '../Soporte/NotasSoporte';
 
 export function DetalleDocumento({ id, alCerrar }: { id: string; alCerrar: () => void }) {
   const { detalle: doc, estadoDetalle, estadoAccion, errorAccion, documentoDetalle, documentoPdf, documentoEnlace, documentoCancelar } = useDocumento();
   const { panelLateral, panelDialogo, panelAviso } = usePanel();
+  const { admin } = useAuth();
   useEffect(() => { void documentoDetalle(id); }, [id, documentoDetalle]);
 
   if (estadoDetalle.onError && !doc) return <ErrorMessage mensaje={estadoDetalle.error} />;
@@ -45,6 +51,8 @@ export function DetalleDocumento({ id, alCerrar }: { id: string; alCerrar: () =>
         </div>
         <Button variante="ghost" className="ml-auto" aria-label="Cerrar" onClick={alCerrar}>✕</Button>
       </div>
+
+      <div className="flex flex-wrap gap-2"><CopiarResumen texto={() => resumenDocumento(doc)} /></div>
 
       {doc.motivo_cancelacion && <Section titulo="Cancelado" aviso><p className="text-ink-2">{doc.motivo_cancelacion}</p></Section>}
 
@@ -86,34 +94,17 @@ export function DetalleDocumento({ id, alCerrar }: { id: string; alCerrar: () =>
       </Section>
 
       <Section titulo="Webhooks">
-        <DataList items={[
-          ['Se avisa a', doc.url_confirmacion ? <span key="u" className="break-all font-mono text-[13px]">{doc.url_confirmacion}</span> : 'Sin webhook configurado'],
-          ['Retorno del firmante', doc.url_retorno ? <span key="r" className="break-all font-mono text-[13px]">{doc.url_retorno}</span> : '—'],
-        ]} />
-        {doc.webhooks && doc.webhooks.length > 0 ? (
-          <div className="grid gap-2 text-[13px]">
-            {doc.webhooks.map((w) => (
-              <div key={w.id} className="grid gap-1 rounded-xl bg-sunken p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono">#{w.id}</span>
-                  <b className="font-mono">{w.evento}</b>
-                  <Badge tono={TONO_WEBHOOK[w.estado]}>{w.estado}</Badge>
-                  <span className="ml-auto font-mono text-ink-3">{fechaCorta(w.entregado_en || w.proximo_en)} · {w.intentos} intento(s)</span>
-                </div>
-                <span className="break-all font-mono text-[12px] text-ink-3">{w.url}</span>
-                {w.ultimo_error && !w.entregado_en && <span className="text-warn">{w.ultimo_error}</span>}
-              </div>
-            ))}
-          </div>
-        ) : <p className="text-[13px] text-ink-3">Todavía no se ha enviado ningún aviso.</p>}
+        <ListaWebhooks webhooks={doc.webhooks} urlConfirmacion={doc.url_confirmacion} urlRetorno={doc.url_retorno} alActualizar={() => documentoDetalle(id)} />
       </Section>
+
+      <NotasSoporte referencia={{ documento_id: id }} />
 
       <div className="flex flex-wrap gap-2.5">
         <Button variante="primary" disabled={estadoAccion.onLoading} onClick={bajarPdf}>
           {doc.estado === 'completado' ? 'Descargar PDF firmado' : `Descargar PDF (versión ${doc.version})`}
         </Button>
         <Button variante="ghost" onClick={() => void documentoDetalle(id)}>Actualizar</Button>
-        {enCurso && <Button variante="danger" onClick={cancelar}>Cancelar documento</Button>}
+        {enCurso && puedeOperar(admin?.rol) && <Button variante="danger" onClick={cancelar}>Cancelar documento</Button>}
       </div>
       <ErrorMessage mensaje={estadoAccion.error} />
     </>

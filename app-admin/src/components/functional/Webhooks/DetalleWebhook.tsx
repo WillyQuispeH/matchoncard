@@ -1,5 +1,7 @@
 'use client';
 import { Badge } from '@/components/ui/Badge';
+import { puedeOperar } from '@/utils/soporte';
+import { useAuth } from '@/store/hooks/useAuth.hook';
 import { Button } from '@/components/ui/Button';
 import { ErrorMessage } from '@/components/ui/ErrorMessage';
 import { Modal } from '@/components/ui/Modal';
@@ -11,6 +13,7 @@ import { TONO_WEBHOOK } from '@/utils/textos';
 interface Props { w: IWebhookDetalle; error: string | null; ocupado: boolean; alReintentar: () => void; alDescartar: () => void; alCerrar: () => void }
 
 export function DetalleWebhook({ w, error, ocupado, alReintentar, alDescartar, alCerrar }: Props) {
+  const { admin } = useAuth();
   const abierto = w.estado === 'pendiente' || w.estado === 'fallido';
   return (
     <Modal titulo={`Webhook #${w.id}`} ancho="lg" alCerrar={alCerrar}>
@@ -32,7 +35,7 @@ export function DetalleWebhook({ w, error, ocupado, alReintentar, alDescartar, a
       </div>
       <ErrorMessage mensaje={error} />
       <div className="flex flex-wrap justify-end gap-2.5">
-        {abierto && <Button variante="danger" disabled={ocupado} onClick={alDescartar}>Descartar</Button>}
+        {abierto && puedeOperar(admin?.rol) && <Button variante="danger" disabled={ocupado} onClick={alDescartar}>Descartar</Button>}
         {abierto && <Button variante="primary" disabled={ocupado} onClick={alReintentar}>Reintentar ahora</Button>}
         <Button variante="ghost" onClick={alCerrar}>Cerrar</Button>
       </div>

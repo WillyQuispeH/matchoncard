@@ -1,4 +1,4 @@
-export type RolAdmin = 'superadmin' | 'operador';
+export type RolAdmin = 'superadmin' | 'operador' | 'soporte';
 
 export interface IAdmin {
   usuario: string;

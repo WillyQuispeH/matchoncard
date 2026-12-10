@@ -5,6 +5,108 @@ Las versiones vigentes están en [VERSION.md](./VERSION.md).
 
 ---
 
+## [2026-12-10] Herramientas de soporte en el admin (buscador, ficha por RUT, casos por atender, notas, rol soporte y guía) y correo contacto@matchoncard.cl — WillyQuispeH
+**Rama:** `feature/admin-soporte`
+**Servicios:** `api` 1.2.0 → 1.3.0 · `app` 1.2.0 → 1.2.1 · `app-admin` 1.2.0 → 1.3.0
+
+### api — v1.3.0 (MINOR)
+**Fecha:** 2026-12-10
+**Descripción:** Endpoints de soporte para app-admin (`/admin/api/soporte/*`), notas internas, link nuevo para validaciones que no terminaron, webhooks en el detalle de la validación y el rol `soporte`.
+
+Archivos modificados:
+- migrations
+  - `api/sql/schema.sql` [ACTUALIZADO]:
+    - Tabla `notas_soporte` (cliente, validación o documento, ticket, texto, autor) con índices por validación y por documento.
+    - Índice `firmantes_rut_idx` sobre `firmantes (rut_hash)` para la ficha de la persona.
+- controllers
+  - `api/src/controllers/adminSoporte.ts` [NUEVO]:
+    - `POST soporte/buscar` y `POST soporte/persona` (por POST: el RUT o el nombre no quedan en la URL ni en los logs del proxy).
+    - `GET soporte/atencion`, `GET soporte/validaciones/:id/recorrido`, `POST soporte/validaciones/:id/enlace`, `GET` y `POST soporte/notas`.
+  - `api/src/controllers/adminValidaciones.ts` [ACTUALIZADO]:
+    - El detalle trae `url_confirmacion`, `url_retorno` y los `webhooks` de la validación.
+    - `NoSoporteGuard` en crear, aprobar, evidencia, operación (imágenes), informe y borrar.
+  - `api/src/controllers/adminDocumentos.ts` [ACTUALIZADO]: `NoSoporteGuard` en crear y cancelar.
+  - `api/src/controllers/adminWebhooks.ts` [ACTUALIZADO]: `NoSoporteGuard` en descartar (reintentar sigue permitido).
+- models
+  - `api/src/models/soporte.ts` [NUEVO] `SoporteService`:
+    - `buscar`: un RUT válido devuelve `tipo: 'rut'`; un UUID busca validación, documento o firmante; el texto busca por nombre, referencia o `documento_id` (ILIKE con comodines escapados). Queda `soporte.busqueda` en auditoría, sin el texto buscado.
+    - `persona`: validaciones y firmas de documentos por `rut_hash` del cliente elegido; registra `titular.consultado`.
+    - `atencion`: validaciones abiertas hace más de 2 h, rechazos de los últimos 7 días, firmantes pendientes (primero los que fallaron al firmar) y webhooks fallidos del cliente.
+    - `recorrido`: sesiones de telemetría de la validación con los eventos útiles para soporte.
+    - `nuevoEnlace`:
+      - De un firmante: se reemite por el documento (`DocumentosService.reenviar`, validación nueva).
+      - Suelta y sin terminar (`creada`, `en_captura` o `consentida` con la sesión vencida, `expirada`): se reabre la misma validación con token, vencimiento y DEK nuevos, y se borra la subida a medias.
+      - Queda `validacion.enlace_reemitido` en auditoría.
+    - `notas` y `agregarNota`: la auditoría (`soporte.nota_agregada`) guarda el ticket, no el texto.
+  - `api/src/models/adminWebhooks.ts` [ACTUALIZADO]: `deValidacion` y `fallidosDeCliente`.
+  - `api/src/models/validaciones.ts` [ACTUALIZADO]: al suprimir una validación (solicitud o retención) se borran también sus notas de soporte.
+- queries
+  - `api/src/queries/soporte.ts` [NUEVO]: consultas del buscador, la ficha, los casos por atender, el recorrido, la reapertura (`REABRIR_VALIDACION`) y las notas.
+  - `api/src/queries/admin.ts` [ACTUALIZADO]: `WEBHOOKS_DE_VALIDACION`, `URLS_DE_VALIDACION` y `WEBHOOKS_FALLIDOS_DE_CLIENTE`.
+- middlewares
+  - `api/src/middlewares/adminAuth.ts` [ACTUALIZADO]: `NoSoporteGuard` (403 «Tu rol (soporte) no permite esta acción»).
+- config
+  - `api/src/app.ts` [ACTUALIZADO]: registra `AdminSoporteController`, `SoporteService` y `NoSoporteGuard`.
+  - `api/src/data/soporte.ts` [NUEVO]: umbrales (2 h, 7 días), límites y eventos del recorrido.
+  - `api/src/data/panel.ts`, `api/src/interfaces/auth.ts`, `api/src/schemas/admin.ts` [ACTUALIZADO]: rol `soporte` en `ROLES_ADMIN` y `RolAdmin`.
+  - `api/src/schemas/soporte.ts` [NUEVO]: `BuscarDto`, `PersonaDto`, `NotasDto`, `NuevaNotaDto`.
+- scripts
+  - `api/src/scripts/crear-admin.ts` [ACTUALIZADO]: acepta `--rol=soporte`.
+
+### app — v1.2.1 (PATCH)
+**Fecha:** 2026-12-10
+**Descripción:** El correo de contacto del sitio pasa a ser contacto@matchoncard.cl.
+
+Archivos modificados:
+- components
+  - `app/src/components/layout/SiteFooter.tsx` [ACTUALIZADO]: el pie muestra contacto@matchoncard.cl (antes comercial@matchoncard.cl).
+  - `app/src/components/functional/Integracion/Documentacion.tsx` [ACTUALIZADO]: los avisos para pedir credenciales y otros límites apuntan a contacto@matchoncard.cl.
+
+### app-admin — v1.3.0 (MINOR)
+**Fecha:** 2026-12-10
+**Descripción:** Herramientas de soporte: buscador único, ficha de la persona, casos por atender, motivos explicados, resumen para copiar, recorrido y errores de captura, link nuevo, notas con ticket, webhooks con «Reintentar», rol soporte y guía de problemas frecuentes.
+
+Archivos modificados:
+- pages
+  - `app-admin/src/app/atencion/page.tsx`, `app-admin/src/app/persona/page.tsx`, `app-admin/src/app/ayuda/page.tsx` [NUEVO]: Por atender, Ficha de la persona y Guía.
+- components
+  - `app-admin/src/components/functional/Soporte/Buscador.tsx` [NUEVO]:
+    - Arriba de todas las pantallas.
+    - Un RUT abre la ficha; con un solo resultado abre el caso; con varios muestra la lista.
+  - `app-admin/src/components/functional/Soporte/FichaPersona.tsx` [NUEVO]: validaciones y firmas de la persona con su estado; se recarga al cambiar de cliente (el RUT solo vive en memoria).
+  - `app-admin/src/components/functional/Soporte/Atencion.tsx` [NUEVO]: 4 grupos de casos (sin terminar, rechazos, firmantes pendientes, webhooks fallidos), se refresca cada 30 s.
+  - `app-admin/src/components/functional/Soporte/Recorrido.tsx` [NUEVO]:
+    - Etapas a las que llegó la persona, veces que abrió el link, tiempo, dispositivo y sesiones.
+    - «Problemas que tuvo»: cámara bloqueada, navegador sin cámara, link vencido, conexión, computador, errores de página.
+    - Tras un link nuevo, las etapas cuentan desde ahí.
+  - `app-admin/src/components/functional/Soporte/MotivosExplicados.tsx` [NUEVO]: cada motivo en palabras simples, con la respuesta sugerida y un botón para copiarla.
+  - `app-admin/src/components/functional/Soporte/NotasSoporte.tsx` [NUEVO]: notas internas con número de ticket (validación y documento).
+  - `app-admin/src/components/functional/Soporte/CopiarResumen.tsx` [NUEVO]: copia el resumen del caso (sin notas internas).
+  - `app-admin/src/components/functional/Soporte/Guia.tsx` [NUEVO]: 10 problemas frecuentes, cómo se ven y qué hacer, y qué puede hacer cada rol.
+  - `app-admin/src/components/functional/Webhooks/ListaWebhooks.tsx` [NUEVO]: lista de avisos con «Reintentar» en los pendientes y fallidos (espera 3 s y refresca). La usan el detalle del documento y el de la validación.
+  - `app-admin/src/components/functional/Validaciones/DetalleValidacion.tsx` [ACTUALIZADO]:
+    - Agrega «Copiar resumen», «Link nuevo» (abre el diálogo del link y, si es de un firmante, la validación nueva), «Por qué quedó así», recorrido, webhooks y notas.
+    - Para el rol soporte se ocultan los 3 factores, el informe, la evidencia, la aprobación y el borrado.
+  - `app-admin/src/components/functional/Documentos/DetalleDocumento.tsx` [ACTUALIZADO]:
+    - Agrega «Copiar resumen», `ListaWebhooks` y notas.
+    - «Cancelar documento» se oculta para el rol soporte.
+  - `app-admin/src/components/functional/Shell/AdminShell.tsx` [ACTUALIZADO]: sección «Soporte» en el menú (Por atender, Ficha de la persona, Guía) y el buscador arriba.
+  - `app-admin/src/components/functional/Validaciones/Validaciones.tsx`, `app-admin/src/components/functional/Documentos/Documentos.tsx`, `app-admin/src/components/functional/Webhooks/DetalleWebhook.tsx` [ACTUALIZADO]: sin «+ Nueva validación», «+ Nuevo documento» ni «Descartar» para el rol soporte.
+  - `app-admin/src/components/functional/Usuarios/FormUsuario.tsx`, `app-admin/src/components/functional/Usuarios/Usuarios.tsx` [ACTUALIZADO]: rol soporte al crear y selector de rol en cada usuario (en vez de alternar entre dos).
+  - `app-admin/src/components/functional/Telemetria/TelemetriaDeValidacion.tsx` [ELIMINADO]: lo reemplaza el recorrido.
+- store
+  - `app-admin/src/store/zustand/soporte.store.ts`, `app-admin/src/store/services/soporte.service.ts`, `app-admin/src/store/hooks/useSoporte.hook.ts`, `app-admin/src/store/interfaces/soporte.interface.ts` [NUEVO].
+  - `app-admin/src/store/zustand/validacion.store.ts` [ACTUALIZADO]: el rol soporte no abre la evidencia (operación) al ver el detalle.
+  - `app-admin/src/store/zustand/telemetria.store.ts`, `app-admin/src/store/hooks/useTelemetria.hook.ts` [ACTUALIZADO]: se quita `telemetriaDeValidacion` (ya no se usa).
+  - `app-admin/src/store/interfaces/auth.interface.ts`, `app-admin/src/store/interfaces/validacion.interface.ts` [ACTUALIZADO]: rol `soporte`; webhooks y URLs en el detalle de la validación.
+- utils
+  - `app-admin/src/utils/soporte.ts` [NUEVO]: `puedeOperar`, `AYUDA_MOTIVOS`, `armarRecorrido`, `problemasDeCaptura` y los resúmenes del caso.
+
+### Repositorio / infraestructura (sin versión)
+- `DESARROLLO.md` [ACTUALIZADO]: app-admin con herramientas de soporte y rol soporte; `crear-admin` acepta `--rol=soporte`.
+
+---
+
 ## [2026-12-10] Telemetría de la captura (demo, laboratorio y firma) y correo comercial — WillyQuispeH
 **Rama:** `feature/telemetria-captura`
 **Servicios:** `api` 1.1.0 → 1.2.0 · `app` 1.1.0 → 1.2.0 · `app-admin` 1.1.1 → 1.2.0

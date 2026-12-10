@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Header, HttpCode, Param, Post, Res, StreamableFile, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
-import { AdminGuard } from '../middlewares/adminAuth';
+import { AdminGuard, NoSoporteGuard } from '../middlewares/adminAuth';
 import { Admin, ClienteId, Ip } from '../middlewares/decorators';
 import { AdminSesion } from '../interfaces/auth';
 import { nombreArchivo } from '../utils/archivos';
@@ -19,6 +19,7 @@ export class AdminDocumentosController {
   async listar(@ClienteId() cid: string) { return this.docs.listar(await this.panel.cliente(cid)); }
 
   @Post()
+  @UseGuards(NoSoporteGuard)
   async crear(@ClienteId() cid: string, @Admin() a: AdminSesion, @Body() dto: CrearDocumentoDto, @Ip() ip: string) {
     return this.docs.crear(await this.panel.cliente(cid), dto, ip, `admin:${a.usuario}`);
   }
@@ -48,6 +49,7 @@ export class AdminDocumentosController {
 
   @Post(':id/cancelar')
   @HttpCode(200)
+  @UseGuards(NoSoporteGuard)
   async cancelar(@ClienteId() cid: string, @Admin() a: AdminSesion, @Param('id') id: string, @Body() dto: CancelarDto, @Ip() ip: string) {
     return this.docs.cancelar(await this.panel.cliente(cid), id, dto.motivo, ip, `admin:${a.usuario}`);
   }

@@ -4,6 +4,7 @@ import type { IFiltroValidaciones, IListaValidaciones, INuevaValidacion, IResume
 import type { IOperacion } from '../interfaces/operacion.interface';
 import type { IEstadoCarga } from '../interfaces/response.interface';
 import { INICIAL, ejecutar } from './estado';
+import { useAuthStore } from './auth.store';
 
 interface ValidacionState {
   resumen: IResumen | null;
@@ -56,7 +57,7 @@ export const useValidacionStore = create<ValidacionState>((set, get) => ({
     if (!d) return;
     set({ detalle: d });
     // la revisión de los 3 factores abre la evidencia cifrada (queda auditado)
-    if (d.tiene_evidencia) {
+    if (d.tiene_evidencia && useAuthStore.getState().admin?.rol !== 'soporte') {
       const o = await ejecutar<ValidacionState, IOperacion>(set, 'estadoOperacion', async () => (await validacionService.operacion(id)).data);
       if (o && get().detalle?.validacion_id === id) set({ operacion: o });
     }

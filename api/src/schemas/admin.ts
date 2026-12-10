@@ -39,11 +39,11 @@ export class RotarSecretoDto {
 export class CrearUsuarioDto {
   @IsString() @Matches(/^[a-zA-Z0-9._-]{3,40}$/, { message: 'El usuario debe tener 3 a 40 caracteres: letras, números, punto, guion o guion bajo' }) usuario: string;
   @IsString() @Length(MIN_CLAVE, 200, { message: `La clave debe tener al menos ${MIN_CLAVE} caracteres` }) clave: string;
-  @IsIn([...ROLES_ADMIN]) rol: 'superadmin' | 'operador';
+  @IsIn([...ROLES_ADMIN]) rol: 'superadmin' | 'operador' | 'soporte';
 }
 
 export class ActualizarUsuarioDto {
-  @IsOptional() @IsIn([...ROLES_ADMIN]) rol?: 'superadmin' | 'operador';
+  @IsOptional() @IsIn([...ROLES_ADMIN]) rol?: 'superadmin' | 'operador' | 'soporte';
   @IsOptional() @IsBoolean() activo?: boolean;
 }
 

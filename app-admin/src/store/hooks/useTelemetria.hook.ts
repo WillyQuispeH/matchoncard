@@ -7,7 +7,6 @@ export const useTelemetria = () =>
     resumen: s.resumen,
     lista: s.lista,
     detalle: s.detalle,
-    deValidacion: s.deValidacion,
     estadoResumen: s.estadoResumen,
     estadoLista: s.estadoLista,
     estadoDetalle: s.estadoDetalle,
@@ -16,5 +15,4 @@ export const useTelemetria = () =>
     telemetriaPagina: s.telemetriaPagina,
     telemetriaLimpiar: s.telemetriaLimpiar,
     telemetriaDetalle: s.telemetriaDetalle,
-    telemetriaDeValidacion: s.telemetriaDeValidacion,
   })));

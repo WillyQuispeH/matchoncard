@@ -28,6 +28,17 @@ export class AdminGuard implements CanActivate {
   }
 }
 
+// El rol soporte no descarga evidencia, no ve las imágenes de los factores, no borra datos ni aprueba, crea o cancela.
+// Va DESPUÉS de AdminGuard (a nivel de método, el de la clase ya corrió).
+@Injectable()
+export class NoSoporteGuard implements CanActivate {
+  canActivate(ctx: ExecutionContext) {
+    const a = ctx.switchToHttp().getRequest().admin as AdminSesion | undefined;
+    if (!a || a.rol === 'soporte') throw new ForbiddenException('Tu rol (soporte) no permite esta acción');
+    return true;
+  }
+}
+
 // Solo superadmin: gestión de clientes y de usuarios. Va DESPUÉS de AdminGuard.
 @Injectable()
 export class SuperadminGuard implements CanActivate {
