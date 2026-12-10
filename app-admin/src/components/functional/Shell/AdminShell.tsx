@@ -13,10 +13,14 @@ import { useDocumento } from '@/store/hooks/useDocumento.hook';
 import { DetalleValidacion } from '../Validaciones/DetalleValidacion';
 import { DetalleDocumento } from '../Documentos/DetalleDocumento';
 import { EditorDocumento } from '../Documentos/Editor/EditorDocumento';
+import { Buscador } from '../Soporte/Buscador';
 import { Dialogos } from './Dialogos';
 import { Login } from './Login';
 
 const MENU: (ItemMenu & { superadmin?: boolean })[] = [
+  { seccion: 'Soporte', href: '/atencion', texto: 'Por atender' },
+  { seccion: 'Soporte', href: '/persona', texto: 'Ficha de la persona' },
+  { seccion: 'Soporte', href: '/ayuda', texto: 'Guía' },
   { seccion: 'Operación', href: '/validaciones', texto: 'Validaciones' },
   { seccion: 'Operación', href: '/documentos', texto: 'Documentos' },
   { seccion: 'Operación', href: '/webhooks', texto: 'Webhooks' },
@@ -48,7 +52,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen text-[15px] leading-normal max-[900px]:flex-col">
       <Sidebar items={items} activo={ruta} usuario={admin.usuario} rol={admin.rol} alSalir={() => void authLogout()} />
-      <main className="grid min-w-0 flex-1 content-start gap-5 px-6 pb-16 pt-6 max-[560px]:px-4">{children}</main>
+      <main className="grid min-w-0 flex-1 content-start gap-5 px-6 pb-16 pt-6 max-[560px]:px-4">
+        <Buscador />
+        {children}
+      </main>
       {editor && <EditorDocumento />}
       {lateral && (
         <Drawer etiqueta={lateral.tipo === 'validacion' ? 'Detalle de la validación' : 'Detalle del documento'} alCerrar={cerrarLateral}>

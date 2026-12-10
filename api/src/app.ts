@@ -10,7 +10,7 @@ import { FirmadorClient } from './utils/firmador';
 import { EmisorWebhooksClient } from './utils/emisorWebhooks';
 // middlewares
 import { ClienteGuard, SesionGuard } from './middlewares/auth';
-import { AdminGuard, SuperadminGuard } from './middlewares/adminAuth';
+import { AdminGuard, NoSoporteGuard, SuperadminGuard } from './middlewares/adminAuth';
 // models
 import { AuditoriaService } from './models/auditoria';
 import { WebhooksService } from './models/webhooks';
@@ -28,6 +28,7 @@ import { AdminWebhooksService } from './models/adminWebhooks';
 import { AdminAuditoriaService } from './models/adminAuditoria';
 import { AdminEstadoService } from './models/adminEstado';
 import { TelemetriaService } from './models/telemetria';
+import { SoporteService } from './models/soporte';
 // controllers
 import { HealthController } from './controllers/health';
 import { ValidacionesController } from './controllers/validaciones';
@@ -42,6 +43,7 @@ import { AdminUsuariosController } from './controllers/adminUsuarios';
 import { AdminWebhooksController } from './controllers/adminWebhooks';
 import { AdminAuditoriaController } from './controllers/adminAuditoria';
 import { AdminTelemetriaController, TelemetriaController } from './controllers/telemetria';
+import { AdminSoporteController } from './controllers/adminSoporte';
 
 @Module({
   imports: [
@@ -52,13 +54,14 @@ import { AdminTelemetriaController, TelemetriaController } from './controllers/t
     HealthController, ValidacionesController, CapturaController, DocumentosController, VerificarController,
     AdminSesionController, AdminValidacionesController, AdminDocumentosController, AdminClientesController,
     AdminUsuariosController, AdminWebhooksController, AdminAuditoriaController, TelemetriaController, AdminTelemetriaController,
+    AdminSoporteController,
   ],
   providers: [
     DbService, CriptoService, AlmacenService, FirmadorClient, EmisorWebhooksClient,
-    ClienteGuard, SesionGuard, AdminGuard, SuperadminGuard,
+    ClienteGuard, SesionGuard, AdminGuard, SuperadminGuard, NoSoporteGuard,
     AuditoriaService, WebhooksService, ValidacionesService, CapturaService, DocumentosService,
     PanelService, OperacionService, InformeService, FirmaPublicaService, RetencionService,
-    AdminClientesService, AdminUsuariosService, AdminWebhooksService, AdminAuditoriaService, AdminEstadoService, TelemetriaService,
+    AdminClientesService, AdminUsuariosService, AdminWebhooksService, AdminAuditoriaService, AdminEstadoService, TelemetriaService, SoporteService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
 })

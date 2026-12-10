@@ -5,8 +5,8 @@ Versión vigente de cada aplicación y servicio. Cada uno se versiona de forma i
 
 | Aplicación / Servicio | Versión | Última modificación |
 |---|---|---|
-| api | 1.2.0 | 2026-12-10 |
+| api | 1.3.0 | 2026-12-10 |
 | api-signature | 1.0.1 | 2026-12-09 |
 | api-webhook | 1.0.1 | 2026-12-09 |
-| app | 1.2.0 | 2026-12-10 |
-| app-admin | 1.2.0 | 2026-12-10 |
+| app | 1.2.1 | 2026-12-10 |
+| app-admin | 1.3.0 | 2026-12-10 |

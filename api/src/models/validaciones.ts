@@ -7,6 +7,7 @@ import { AlmacenService } from '../utils/almacen';
 import { ClienteAuth } from '../interfaces/auth';
 import { CrearValidacionDto } from '../schemas/validaciones';
 import { INSERTAR_VALIDACION, SUPRIMIR_VALIDACION, VALIDACION_DE_CLIENTE, VALIDACIONES_POR_RUT } from '../queries/validaciones';
+import { BORRAR_NOTAS_DE_VALIDACION } from '../queries/soporte';
 import { AuditoriaService } from './auditoria';
 import { WebhooksService } from './webhooks';
 
@@ -107,6 +108,7 @@ export class ValidacionesService {
     }
     const estado = causa === 'expiracion' ? 'expirada' : 'borrada';
     await this.db.q(SUPRIMIR_VALIDACION, [r.id, estado]);
+    if (causa !== 'expiracion') await this.db.q(BORRAR_NOTAS_DE_VALIDACION, [r.id]);   // las notas de soporte pueden traer datos de la persona
     await this.audit.registrar(causa === 'solicitud' ? 'validacion.suprimida' : causa === 'retencion' ? 'validacion.retencion_vencida' : 'validacion.expirada', actor, r.id, ip, motivo ? { motivo } : undefined);
     if (causa === 'expiracion') await this.webhooks.encolar(r.id, 'validacion.expirada');
   }

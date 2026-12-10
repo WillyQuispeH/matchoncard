@@ -6,12 +6,13 @@
 import { Client } from 'pg';
 import { hashClave } from '../utils/claves';
 import { conexionDb } from '../utils/conexion-db';
+import { ROLES_ADMIN } from '../data/panel';
 
 async function main() {
   const [usuario, opcion] = process.argv.slice(2);
-  if (!usuario || !/^[a-zA-Z0-9._-]{3,40}$/.test(usuario)) throw new Error('Uso: crear-admin <usuario> [--rol=superadmin|operador] [--desactivar]');
+  if (!usuario || !/^[a-zA-Z0-9._-]{3,40}$/.test(usuario)) throw new Error('Uso: crear-admin <usuario> [--rol=superadmin|operador|soporte] [--desactivar]');
   const rol = opcion?.startsWith('--rol=') ? opcion.slice(6) : 'superadmin';
-  if (!['superadmin', 'operador'].includes(rol)) throw new Error('Rol inválido: superadmin u operador');
+  if (!(ROLES_ADMIN as readonly string[]).includes(rol)) throw new Error(`Rol inválido: ${ROLES_ADMIN.join(', ')}`);
   const c = new Client(conexionDb());
   await c.connect();
   if (opcion === '--desactivar') {

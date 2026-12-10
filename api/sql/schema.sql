@@ -217,3 +217,23 @@ create table if not exists telemetria_eventos (
 );
 create index if not exists telemetria_eventos_sesion_idx on telemetria_eventos (sesion_id, id);
 create index if not exists telemetria_eventos_tipo_idx on telemetria_eventos (tipo, en desc);
+
+-- ===================== Soporte (app-admin) =====================
+-- Rol "soporte": busca, ve, genera links y deja notas; no descarga evidencia, no ve las imágenes ni borra datos.
+-- Notas internas del equipo de soporte sobre una validación o un documento, con el número de ticket si lo hay.
+-- Se borran junto con los datos de la validación (supresión) y no viajan nunca al cliente.
+create table if not exists notas_soporte (
+  id             bigserial primary key,
+  cliente_id     text not null,
+  validacion_id  uuid,
+  documento_id   uuid,
+  ticket         text,
+  texto          text not null,
+  autor          text not null,
+  creada_en      timestamptz not null default now(),
+  check (validacion_id is not null or documento_id is not null)
+);
+create index if not exists notas_soporte_validacion_idx on notas_soporte (validacion_id, creada_en) where validacion_id is not null;
+create index if not exists notas_soporte_documento_idx on notas_soporte (documento_id, creada_en) where documento_id is not null;
+-- ficha de la persona: sus firmas en documentos se buscan por el hash del RUT
+create index if not exists firmantes_rut_idx on firmantes (rut_hash);

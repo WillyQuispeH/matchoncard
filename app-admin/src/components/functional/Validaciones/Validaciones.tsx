@@ -2,6 +2,8 @@
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/Button';
 import { config } from '@/utils/config';
+import { puedeOperar } from '@/utils/soporte';
+import { useAuth } from '@/store/hooks/useAuth.hook';
 import { useCliente } from '@/store/hooks/useCliente.hook';
 import { usePanel } from '@/store/hooks/usePanel.hook';
 import { useValidacion } from '@/store/hooks/useValidacion.hook';
@@ -15,6 +17,7 @@ export function Validaciones() {
   const { resumen, lista, filtro, estadoLista, validacionFiltrar, validacionListar, validacionResumen } = useValidacion();
   const { lateral, dialogo, panelLateral, panelDialogo } = usePanel();
   const { actual } = useCliente();
+  const { admin } = useAuth();
 
   // al cambiar de cliente se recarga desde la primera página
   useEffect(() => { if (actual) void validacionFiltrar({ pagina: 1 }); }, [actual, validacionFiltrar]);
@@ -29,7 +32,7 @@ export function Validaciones() {
     <>
       <PageHeader sobretitulo="ÚLTIMOS 30 DÍAS" titulo="Validaciones">
         <ClienteSelector />
-        <Button variante="primary" onClick={() => panelDialogo({ tipo: 'nuevaValidacion' })}>+ Nueva validación</Button>
+        {puedeOperar(admin?.rol) && <Button variante="primary" onClick={() => panelDialogo({ tipo: 'nuevaValidacion' })}>+ Nueva validación</Button>}
       </PageHeader>
       <ResumenEstados resumen={resumen} estado={filtro.estado} alElegir={(estado) => void validacionFiltrar({ estado })} />
       <FiltrosValidaciones rut={filtro.rut} estado={filtro.estado} alBuscar={(f) => void validacionFiltrar(f)} />

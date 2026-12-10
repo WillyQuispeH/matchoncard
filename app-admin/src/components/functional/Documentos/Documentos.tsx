@@ -1,6 +1,8 @@
 'use client';
 import { useEffect } from 'react';
 import { config } from '@/utils/config';
+import { puedeOperar } from '@/utils/soporte';
+import { useAuth } from '@/store/hooks/useAuth.hook';
 import { useCliente } from '@/store/hooks/useCliente.hook';
 import { ClienteSelector } from '../Shell/ClienteSelector';
 import { Badge } from '@/components/ui/Badge';
@@ -26,6 +28,7 @@ export function Documentos() {
   const { lista, estadoLista, documentoListar } = useDocumento();
   const { lateral, dialogo, editor, panelLateral, panelEditor } = usePanel();
   const { actual } = useCliente();
+  const { admin } = useAuth();
 
   useEffect(() => { if (actual) void documentoListar(); }, [actual, documentoListar]);
   useEffect(() => {
@@ -38,7 +41,7 @@ export function Documentos() {
     <>
       <PageHeader sobretitulo="FIRMA ELECTRÓNICA" titulo="Documentos">
         <ClienteSelector />
-        <Button variante="primary" onClick={() => panelEditor(true)}>+ Nuevo documento</Button>
+        {puedeOperar(admin?.rol) && <Button variante="primary" onClick={() => panelEditor(true)}>+ Nuevo documento</Button>}
       </PageHeader>
       <div className="overflow-hidden rounded-2xl border border-line bg-surface">
         <Table columnas={COLUMNAS} filas={estadoLista.error ? [] : lista} clave={(d) => d.id} alElegir={(d) => panelLateral({ tipo: 'documento', id: d.id })}

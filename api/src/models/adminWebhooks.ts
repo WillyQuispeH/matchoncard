@@ -18,6 +18,18 @@ export class AdminWebhooksService {
     return { url_confirmacion: d?.url_confirmacion ?? null, url_retorno: d?.url_retorno ?? null, webhooks: filas };
   }
 
+  // detalle de la validación en app-admin: a qué URL se avisa y qué avisos se han enviado
+  async deValidacion(clienteId: string, validacionId: string) {
+    const v = await this.db.uno(Q.URLS_DE_VALIDACION, [validacionId, clienteId]);
+    const filas = await this.db.q(Q.WEBHOOKS_DE_VALIDACION, [config.webhooks.maxIntentos, validacionId, clienteId]);
+    return { url_confirmacion: v?.url_confirmacion ?? null, url_retorno: v?.url_retorno ?? null, webhooks: filas };
+  }
+
+  // casos por atender: webhooks de un cliente que agotaron los intentos
+  async fallidosDeCliente(clienteId: string, limite: number) {
+    return this.db.q(Q.WEBHOOKS_FALLIDOS_DE_CLIENTE, [config.webhooks.maxIntentos, clienteId, limite]);
+  }
+
   async listar(f: { estado?: string; cliente?: string; pagina?: number }) {
     const params: unknown[] = [config.webhooks.maxIntentos];
     let where = 'true';
